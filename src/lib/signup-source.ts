@@ -15,6 +15,10 @@ export type SignupSource = {
 export const SIGNUP_SOURCE_KEY = "artisan_signup_source";
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** Hosts de inicio de sesión: volver de ahí no es un origen de marketing. */
+const AUTH_REFERRER_HOSTS = [/(^|\.)accounts\.google\.com$/, /(^|\.)supabase\.co$/];
+const isAuthReferrer = (host: string) => AUTH_REFERRER_HOSTS.some((re) => re.test(host));
+
 const clean = (value: string | null) => {
   const v = value?.trim().toLowerCase().slice(0, 60);
   return v ? v.replace(/[^a-z0-9_.-]/g, "-") : undefined;
@@ -35,7 +39,7 @@ export function parseSignupSource(
   if (!source && referrer) {
     try {
       const host = new URL(referrer).hostname.replace(/^www\./, "");
-      if (host && host !== url.hostname) fallback = clean(host);
+      if (host && host !== url.hostname && !isAuthReferrer(host)) fallback = clean(host);
     } catch {
       // referer inválido: se ignora
     }
@@ -56,7 +60,15 @@ export function captureSignupSource() {
   if (typeof window === "undefined") return;
   try {
     const parsed = parseSignupSource(window.location.href, document.referrer);
-    if (parsed) window.localStorage.setItem(SIGNUP_SOURCE_KEY, JSON.stringify(parsed));
+    if (!parsed) return;
+    // Un referer suelto no pisa un origen con UTM (QR, programa, anuncio) que sigue vigente.
+    if (parsed.medium === "referral") {
+      const raw = window.localStorage.getItem(SIGNUP_SOURCE_KEY);
+      const saved = raw ? (JSON.parse(raw) as SignupSource) : null;
+      const fresh = saved && Date.now() - new Date(saved.captured_at).getTime() <= MAX_AGE_MS;
+      if (saved && fresh && saved.medium !== "referral") return;
+    }
+    window.localStorage.setItem(SIGNUP_SOURCE_KEY, JSON.stringify(parsed));
   } catch {
     // sin almacenamiento: no hay atribución, la app sigue igual
   }

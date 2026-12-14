@@ -32,3 +32,9 @@ test("limpia valores raros", () => {
   const s = parseSignupSource("https://a.com/?utm_source=Evento%20Sábado!", "", now);
   assert.equal(s?.source, "evento-s-bado-");
 });
+
+test("volver de Google o Supabase no cuenta como origen", () => {
+  assert.equal(parseSignupSource("https://getgrofit.com/app", "https://accounts.google.com/"), null);
+  assert.equal(parseSignupSource("https://getgrofit.com/app", "https://abc.supabase.co/auth/v1/callback"), null);
+  assert.equal(parseSignupSource("https://getgrofit.com/", "https://l.instagram.com/")?.source, "l.instagram.com");
+});
