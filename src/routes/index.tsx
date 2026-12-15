@@ -95,8 +95,12 @@ const FAQS = [
 ];
 
 function LandingPage() {
-  const { user } = useAuth();
+  const { user, startGuestDemo } = useAuth();
   const navigate = useNavigate();
+  const tryDemo = () => {
+    startGuestDemo();
+    navigate({ to: "/app" });
+  };
 
   // Al volver de iniciar sesión con Google, ir directo al panel y no dejar a la persona en la landing.
   const [returningFromAuth] = useState(() => {
@@ -202,6 +206,15 @@ function LandingPage() {
                     weight="bold"
                   />
                 </Link>
+                {!user && (
+                  <button
+                    type="button"
+                    onClick={tryDemo}
+                    className={buttonClass({ variant: "secondary", size: "lg", className: "w-full sm:w-auto" })}
+                  >
+                    Pruébalo sin registrarte
+                  </button>
+                )}
                 <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-text-muted">
                   {["Sin tarjeta", "Listo en 1 minuto"].map((t) => (
                     <li key={t} className="flex items-center gap-1.5">

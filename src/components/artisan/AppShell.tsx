@@ -32,7 +32,11 @@ const MOBILE_LEFT = RAIL_ITEMS.slice(0, 2);
 const MOBILE_RIGHT = RAIL_ITEMS.slice(2, 4);
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, isGuestDemo, signOut } = useAuth();
+  const createAccountFromDemo = async () => {
+    await signOut();
+    navigate({ to: "/login", search: { modo: "registro" } as never });
+  };
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const searchQ = useRouterState({
     select: (s) =>
@@ -177,6 +181,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </Link>
         </header>
+
+        {isGuestDemo && (
+          <div className="flex w-full items-center justify-between gap-3 border-b border-text-primary bg-cta px-4 py-2.5 text-cta-foreground md:px-10">
+            <p className="text-[13px] font-semibold leading-tight sm:text-[14px]">
+              Estás probando con datos de ejemplo. Crea tu cuenta para guardar tus ventas.
+            </p>
+            <button
+              type="button"
+              onClick={createAccountFromDemo}
+              className="shrink-0 rounded-md bg-text-primary px-3 py-2 text-[13px] font-bold text-primary-foreground transition active:scale-[0.97]"
+            >
+              Crear mi cuenta
+            </button>
+          </div>
+        )}
 
         <main className="w-full max-w-full flex-1 overflow-x-hidden pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pb-12 lg:px-10">
           <div className="w-full max-w-full">{children}</div>

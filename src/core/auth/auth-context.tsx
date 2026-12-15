@@ -5,6 +5,16 @@ import { supabase } from "@/core/supabase/client";
 import { clearArtisanCache } from "@/lib/artisan-query-cache";
 
 export const OAUTH_PENDING_KEY = "grofit_oauth_pending";
+/** Prueba sin registro: la sesión de demo vive solo en esta pestaña. */
+const GUEST_DEMO_KEY = "grofit_guest_demo";
+
+const readGuestDemo = () => {
+  try {
+    return window.sessionStorage.getItem(GUEST_DEMO_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -15,6 +25,10 @@ type AuthCtx = {
   loading: boolean;
   /** true when env vars are missing and we're running in local demo mode */
   isDemo: boolean;
+  /** true while someone tries Grofit without an account (demo data in this browser) */
+  isGuestDemo: boolean;
+  /** Start the no-signup demo with sample data. */
+  startGuestDemo: () => void;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
   /** Guarda datos del negocio en user_metadata (onboarding tras Google o correo). */
   updateProfile: (data: Record<string, string | undefined>) => Promise<{ error: Error | null }>;
@@ -63,7 +77,10 @@ const DEMO_USER: User = {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [user, setUser] = useState<User | null>(null);
+  const [guestDemo, setGuestDemo] = useState(readGuestDemo);
+  const guestDemoRef = useRef(guestDemo);
+  guestDemoRef.current = guestDemo;
+  const [user, setUser] = useState<User | null>(guestDemo ? DEMO_USER : null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const activeUserId = useRef<string | null>(null);
@@ -83,7 +100,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!isMounted) return;
         activeUserId.current = data.session?.user.id ?? null;
         setSession(data.session);
-        setUser(data.session?.user ?? null);
+        if (data.session) {
+          endGuestDemo();
+          setUser(data.session.user);
+        } else {
+          setUser(guestDemoRef.current ? DEMO_USER : null);
+        }
         setLoading(false);
       })
       .catch((err) => {
@@ -99,7 +121,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       activeUserId.current = nextUserId;
       setSession(newSession);
-      setUser(newSession?.user ?? null);
+      if (newSession) {
+        // Una cuenta real reemplaza la prueba sin registro.
+        if (guestDemoRef.current) {
+          endGuestDemo();
+          clearArtisanCache(queryClient);
+        }
+        setUser(newSession.user);
+      } else {
+        setUser(guestDemoRef.current ? DEMO_USER : null);
+      }
     });
 
     // Safety timeout in case getSession hangs
@@ -113,6 +144,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       listener.subscription.unsubscribe();
     };
   }, [queryClient]);
+
+  function endGuestDemo() {
+    try {
+      window.sessionStorage.removeItem(GUEST_DEMO_KEY);
+    } catch {
+      // sin almacenamiento
+    }
+    guestDemoRef.current = false;
+    setGuestDemo(false);
+  }
+
+  const startGuestDemo = () => {
+    try {
+      window.sessionStorage.setItem(GUEST_DEMO_KEY, "1");
+    } catch {
+      // sin almacenamiento: la prueba dura mientras la pestaña siga abierta
+    }
+    clearArtisanCache(queryClient);
+    guestDemoRef.current = true;
+    setGuestDemo(true);
+    setUser(DEMO_USER);
+  };
 
   const signInWithGoogle = async () => {
     if (!HAS_SUPABASE) {
@@ -218,6 +271,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    if (guestDemoRef.current) {
+      endGuestDemo();
+      clearArtisanCache(queryClient);
+      setUser(null);
+      return;
+    }
     if (!HAS_SUPABASE) {
       clearArtisanCache(queryClient);
       setUser(null);
@@ -236,7 +295,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         session,
         loading,
-        isDemo: !HAS_SUPABASE,
+        isDemo: !HAS_SUPABASE || guestDemo,
+        isGuestDemo: guestDemo,
+        startGuestDemo,
         signInWithGoogle,
         updateProfile,
         signInWithEmail,
