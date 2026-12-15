@@ -190,31 +190,37 @@ function LandingPage() {
               <p className="landing-in landing-delay-1 mt-6 max-w-[440px] text-[18px] leading-snug text-text-secondary sm:text-[20px]">
                 Registra, cobra y manda tickets por WhatsApp desde tu celular. Y ve cuánto te queda.
               </p>
-              <div className="landing-in landing-delay-2 mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link
-                  to={ctaTo}
-                  search={ctaSearch}
-                  className={buttonClass({
-                    variant: "cta",
-                    size: "lg",
-                    className: "group w-full sm:w-auto",
-                  })}
-                >
-                  {ctaLabel}
-                  <ArrowRightIcon
-                    className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1"
-                    weight="bold"
-                  />
-                </Link>
-                {!user && (
-                  <button
-                    type="button"
-                    onClick={tryDemo}
-                    className={buttonClass({ variant: "secondary", size: "lg", className: "w-full sm:w-auto" })}
+              <div className="landing-in landing-delay-2 mt-7 flex flex-col gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <Link
+                    to={ctaTo}
+                    search={ctaSearch}
+                    className={buttonClass({
+                      variant: "cta",
+                      size: "lg",
+                      className: "group w-full sm:w-auto",
+                    })}
                   >
-                    Pruébalo sin registrarte
-                  </button>
-                )}
+                    {ctaLabel}
+                    <ArrowRightIcon
+                      className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1"
+                      weight="bold"
+                    />
+                  </Link>
+                  {!user && (
+                    <button
+                      type="button"
+                      onClick={tryDemo}
+                      className={buttonClass({
+                        variant: "secondary",
+                        size: "lg",
+                        className: "w-full sm:w-auto",
+                      })}
+                    >
+                      Pruébalo sin registrarte
+                    </button>
+                  )}
+                </div>
                 <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-text-muted">
                   {["Sin tarjeta", "Listo en 1 minuto"].map((t) => (
                     <li key={t} className="flex items-center gap-1.5">
@@ -251,10 +257,7 @@ function LandingPage() {
         </section>
 
         {/* Para quién: marquesina */}
-        <section
-          aria-label="Para quién es Grofit"
-          className="overflow-hidden bg-text-primary py-4"
-        >
+        <section aria-label="Para quién es Grofit" className="overflow-hidden bg-text-primary py-4">
           <div className="landing-marquee flex w-max gap-10 whitespace-nowrap font-display text-[22px] font-bold text-primary-foreground sm:text-[26px]">
             {[...TRADES, ...TRADES].map((t, i) => (
               <span
