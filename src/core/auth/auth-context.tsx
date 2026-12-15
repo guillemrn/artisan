@@ -42,7 +42,7 @@ const DEMO_USER: User = {
   id: "demo-user",
   aud: "authenticated",
   role: "authenticated",
-  email: "demo@artisan.app",
+  email: "demo@getgrofit.com",
   email_confirmed_at: new Date().toISOString(),
   phone: "",
   confirmed_at: new Date().toISOString(),
@@ -141,11 +141,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithEmail = async (email: string, password: string) => {
     if (!HAS_SUPABASE) {
-      if (email === "demo@artisan.app") {
+      if (email === "demo@getgrofit.com") {
         setUser(DEMO_USER);
         return { error: null };
       }
-      return { error: new Error("Credenciales inválidas en modo Demo. Usa: demo@artisan.app") };
+      return { error: new Error("Credenciales inválidas en modo Demo. Usa: demo@getgrofit.com") };
     }
 
     const { data, error } = await supabase.auth.signInWithPassword({

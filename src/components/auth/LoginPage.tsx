@@ -33,7 +33,7 @@ export function LoginPage() {
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
   const [resetSent, setResetSent] = useState(false);
 
-  const [email, setEmail] = useState(isDemo ? "demo@artisan.app" : "");
+  const [email, setEmail] = useState(isDemo ? "demo@getgrofit.com" : "");
   const [password, setPassword] = useState(isDemo ? "123456" : "");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -355,7 +355,7 @@ export function LoginPage() {
 
         {isDemo ? (
           <p className="rounded-md bg-info-bg px-3.5 py-3 text-[13px] leading-5 text-info">
-            <strong>Demostración local:</strong> usa demo@artisan.app para explorar la app.
+            <strong>Demostración local:</strong> usa demo@getgrofit.com para explorar la app.
           </p>
         ) : null}
       </div>

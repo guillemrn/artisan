@@ -34,3 +34,6 @@ dist-ssr
 
 # Archivos de trabajo (imágenes, scripts, respaldos): no van al repositorio
 Claude outputs/
+
+# Herramientas de IA para diseño: solo en tu compu
+.agents/

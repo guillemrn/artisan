@@ -95,7 +95,7 @@ function Ajustes() {
 
   const displayName = user?.user_metadata?.full_name ?? user?.email ?? USER_NAME;
   const displayBusiness = user?.user_metadata?.business_name ?? "Mi emprendimiento";
-  const displayEmail = user?.email ?? (isDemo ? "demo@artisan.app" : "");
+  const displayEmail = user?.email ?? (isDemo ? "demo@getgrofit.com" : "");
   const initials = displayName.slice(0, 2).toUpperCase();
   const profileDirty =
     fullName !== profileDefaults.fullName ||
