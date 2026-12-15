@@ -4,6 +4,8 @@ import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/core/supabase/client";
 import { clearArtisanCache } from "@/lib/artisan-query-cache";
 
+export const OAUTH_PENDING_KEY = "grofit_oauth_pending";
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type AuthCtx = {
@@ -117,6 +119,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Demo mode — skip OAuth and jump straight in
       setUser(DEMO_USER);
       return { error: null };
+    }
+    // Si Supabase regresa a la landing (URL fuera de su lista), la landing manda al panel.
+    try {
+      window.sessionStorage.setItem(OAUTH_PENDING_KEY, String(Date.now()));
+    } catch {
+      // sin almacenamiento: queda el respaldo por parámetros en la URL
     }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",

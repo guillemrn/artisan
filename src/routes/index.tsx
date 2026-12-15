@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRightIcon,
@@ -10,7 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { Logo } from "@/components/ui/logo";
 import { buttonClass } from "@/components/ui/button-styles";
-import { useAuth } from "@/core/auth/auth-context";
+import { OAUTH_PENDING_KEY, useAuth } from "@/core/auth/auth-context";
 import { useReveal } from "@/lib/use-reveal";
 
 export const Route = createFileRoute("/")({
@@ -96,6 +96,31 @@ const FAQS = [
 
 function LandingPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+
+  // Al volver de iniciar sesión con Google, ir directo al panel y no dejar a la persona en la landing.
+  const [returningFromAuth] = useState(() => {
+    if (typeof window === "undefined") return false;
+    let pending = false;
+    try {
+      const startedAt = Number(window.sessionStorage.getItem(OAUTH_PENDING_KEY));
+      // Solo cuenta si el inicio de sesión empezó hace menos de 10 minutos.
+      pending = startedAt > 0 && Date.now() - startedAt < 10 * 60 * 1000;
+    } catch {
+      // sin almacenamiento
+    }
+    return pending || /[?&#](code|access_token)=/.test(window.location.href);
+  });
+  useEffect(() => {
+    if (!returningFromAuth || !user) return;
+    try {
+      window.sessionStorage.removeItem(OAUTH_PENDING_KEY);
+    } catch {
+      // sin almacenamiento
+    }
+    navigate({ to: "/app", replace: true });
+  }, [returningFromAuth, user, navigate]);
+
   const ctaTo = user ? "/app" : "/login";
   const ctaSearch = user ? undefined : { modo: "registro" };
   const ctaLabel = user ? "Abrir mi panel" : "Crear mi cuenta gratis";
