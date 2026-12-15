@@ -31,3 +31,6 @@ dist-ssr
 # Generated tool state
 **/.temp/
 .impeccable/critique/
+
+# Archivos de trabajo (imágenes, scripts, respaldos): no van al repositorio
+Claude outputs/
