@@ -21,8 +21,14 @@ import { buttonClass } from "@/components/ui/button-styles";
 type AuthMode = "login" | "signup" | "reset";
 
 export function LoginPage() {
-  const { signInWithEmail, signUpWithEmail, signInWithGoogle, requestPasswordReset, loading, isDemo } =
-    useAuth();
+  const {
+    signInWithEmail,
+    signUpWithEmail,
+    signInWithGoogle,
+    requestPasswordReset,
+    loading,
+    isDemo,
+  } = useAuth();
   const [googleLoading, setGoogleLoading] = useState(false);
   const [mode, setMode] = useState<AuthMode>(() =>
     typeof window !== "undefined" &&
@@ -31,6 +37,8 @@ export function LoginPage() {
       : "login",
   );
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
+  // En el registro, Google va primero; el correo se abre solo si la persona lo pide.
+  const [emailSignupOpen, setEmailSignupOpen] = useState(false);
   const [resetSent, setResetSent] = useState(false);
 
   const [email, setEmail] = useState(isDemo ? "demo@getgrofit.com" : "");
@@ -222,10 +230,46 @@ export function LoginPage() {
 
         {(mode === "login" || mode === "signup") && !awaitingConfirmation ? (
           <div className="space-y-4">
-            <GoogleButton loading={googleLoading} onClick={handleGoogle} />
-            <div className="flex items-center gap-3 text-[13px] text-text-muted">
-              <span className="h-px flex-1 bg-border" />o con tu correo<span className="h-px flex-1 bg-border" />
-            </div>
+            <GoogleButton
+              loading={googleLoading}
+              onClick={handleGoogle}
+              prominent={mode === "signup"}
+            />
+            {mode === "signup" ? (
+              <p className="text-center text-[13px] leading-5 text-text-secondary">
+                Entras en un toque: sin contraseña y sin esperar un correo de confirmación.
+                {!emailSignupOpen ? (
+                  <span className="mt-1 block text-[12px] text-text-muted">
+                    Al continuar aceptas los{" "}
+                    <Link to="/terminos" className="font-semibold text-accent-text hover:underline">
+                      Términos
+                    </Link>{" "}
+                    y el{" "}
+                    <Link
+                      to="/privacidad"
+                      className="font-semibold text-accent-text hover:underline"
+                    >
+                      Aviso de privacidad
+                    </Link>
+                    .
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
+            {mode === "login" || emailSignupOpen ? (
+              <div className="flex items-center gap-3 text-[13px] text-text-muted">
+                <span className="h-px flex-1 bg-border" />o con tu correo
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setEmailSignupOpen(true)}
+                className="block w-full py-2 text-center text-[14px] font-semibold text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
+              >
+                Prefiero usar mi correo
+              </button>
+            )}
           </div>
         ) : null}
 
@@ -282,7 +326,7 @@ export function LoginPage() {
           </StatusState>
         ) : null}
 
-        {mode === "signup" && !awaitingConfirmation ? (
+        {mode === "signup" && !awaitingConfirmation && emailSignupOpen ? (
           <form onSubmit={handleSignUpSubmit} className="space-y-4">
             <EmailField email={email} setEmail={setEmail} invalid={Boolean(errorMsg)} />
             <div className="space-y-2.5">
@@ -302,7 +346,6 @@ export function LoginPage() {
                 <PasswordRequirements id="signup-password-requirements" password={password} />
               ) : null}
             </div>
-
 
             <SubmitButton loading={isSubmitting} loadingLabel="Creando tu cuenta…" variant="cta">
               Crear mi cuenta gratis
@@ -363,33 +406,60 @@ export function LoginPage() {
   );
 }
 
-
 const inputClassName =
   "h-12 w-full rounded-md border border-border bg-surface px-3.5 text-[16px] text-text-primary outline-none transition-[border-color,box-shadow] placeholder:text-text-muted focus:border-text-primary focus:ring-3 focus:ring-cta/25 aria-[invalid=true]:border-danger";
 
-function GoogleButton({ loading, onClick }: { loading: boolean; onClick: () => void }) {
+function GoogleButton({
+  loading,
+  onClick,
+  prominent = false,
+}: {
+  loading: boolean;
+  onClick: () => void;
+  prominent?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={loading}
-      className={buttonClass({ variant: "secondary", size: "lg", block: true, className: "h-12" })}
+      className={buttonClass({
+        variant: prominent ? "primary" : "secondary",
+        size: "lg",
+        block: true,
+        className: prominent ? "h-14 text-[17px]" : "h-12",
+      })}
     >
       {loading ? (
         <CircleNotchIcon className="h-5 w-5 animate-spin" aria-hidden="true" />
       ) : (
-        <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
-          <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
-          <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-          <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-          <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
-        </svg>
+        <span
+          className={cn("grid place-items-center", prominent && "h-8 w-8 rounded-[4px] bg-surface")}
+        >
+          <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
+            <path
+              fill="#FFC107"
+              d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"
+            />
+            <path
+              fill="#FF3D00"
+              d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
+            />
+            <path
+              fill="#4CAF50"
+              d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"
+            />
+            <path
+              fill="#1976D2"
+              d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"
+            />
+          </svg>
+        </span>
       )}
       {loading ? "Abriendo Google…" : "Continuar con Google"}
     </button>
   );
 }
-
 
 function EmailField({
   email,
