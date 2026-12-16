@@ -11,6 +11,7 @@ import { useArtisan } from "@/lib/artisan-store";
 import { formatMXN, tracksStock, type Product } from "@/lib/artisan-data";
 import { DataLoadError, DataLoadSkeleton } from "@/components/artisan/DataLoadState";
 import { ProductCreationFlow } from "@/components/products/ProductCreationFlow";
+import { Modal } from "@/components/ui/modal";
 import { buttonClass } from "@/components/ui/button-styles";
 
 export const Route = createFileRoute("/productos")({
@@ -99,8 +100,8 @@ function Productos() {
         <div className="mt-6 border-t-2 border-primary pt-5">
           <p className="text-[16px] font-bold">Todavía no tienes productos</p>
           <p className="mt-1 max-w-[480px] text-[14px] text-text-secondary">
-            Cuando registres una venta y escribas lo que vendiste, se guarda aquí. Si prefieres armar tu
-            catálogo antes, usa “Nuevo”.
+            Cuando registres una venta y escribas lo que vendiste, se guarda aquí. Si prefieres
+            armar tu catálogo antes, usa “Nuevo”.
           </p>
         </div>
       ) : (
@@ -110,7 +111,11 @@ function Productos() {
             const perUnit = p.publicPrice - p.cost;
             const parts = [formatMXN(p.publicPrice)];
             if (!p.needsCost) parts.push(`te deja ${formatMXN(perUnit)} c/u`);
-            parts.push(st?.units ? `${st.units} ${st.units === 1 ? "vendido" : "vendidos"}` : "sin ventas aún");
+            parts.push(
+              st?.units
+                ? `${st.units} ${st.units === 1 ? "vendido" : "vendidos"}`
+                : "sin ventas aún",
+            );
             if (inventoryEnabled && tracksStock(p)) parts.push(`quedan ${p.stock}`);
             return (
               <li key={p.id}>
@@ -199,8 +204,10 @@ function ProductSheet({
     const st = Number(stock);
     if (!name.trim()) return setError("El producto necesita un nombre.");
     if (pub === null || Number.isNaN(pub)) return setError("Escribe el precio al público.");
-    if (Number.isNaN(dist) || Number.isNaN(c)) return setError("Los precios y el costo deben ser números.");
-    if (showStock && (!Number.isFinite(st) || st < 0)) return setError("Las existencias deben ser un número.");
+    if (Number.isNaN(dist) || Number.isNaN(c))
+      return setError("Los precios y el costo deben ser números.");
+    if (showStock && (!Number.isFinite(st) || st < 0))
+      return setError("Las existencias deben ser un número.");
     setSaving(true);
     setError(null);
     try {
@@ -234,11 +241,19 @@ function ProductSheet({
 
   const fieldClass =
     "h-12 w-full rounded-md border border-border bg-surface px-3 text-[16px] tabular-nums outline-none focus:border-text-primary focus:ring-3 focus:ring-cta/25";
-  const money = (id: string, label: string, value: string, set: (v: string) => void, placeholder: string) => (
+  const money = (
+    id: string,
+    label: string,
+    value: string,
+    set: (v: string) => void,
+    placeholder: string,
+  ) => (
     <label htmlFor={id} className="block space-y-1.5">
       <span className="text-[13px] font-bold">{label}</span>
       <span className="relative block">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">$</span>
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">
+          $
+        </span>
         <input
           id={id}
           inputMode="decimal"
@@ -252,35 +267,58 @@ function ProductSheet({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-      <button type="button" aria-label="Cerrar" onClick={onClose} className="absolute inset-0 bg-primary/45 animate-in fade-in duration-150" />
-      <form
-        onSubmit={save}
-        className="relative w-full max-w-[480px] rounded-t-lg bg-surface px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_12px_32px_rgba(17,17,17,0.12)] animate-in slide-in-from-bottom-6 duration-200 md:rounded-lg md:pb-5"
-      >
-        <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-border md:hidden" aria-hidden="true" />
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id="sheet-title" className="truncate text-[22px] font-black">{product.name}</h2>
-            <p className="text-[13px] text-text-muted tabular-nums">
-              {stats?.units
-                ? `${stats.units} vendidos · ${formatMXN(stats.collected)} cobrados`
-                : "Sin ventas aún"}
-            </p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="-mr-2 grid h-11 w-11 place-items-center rounded-md hover:bg-surface-2">
-            <XIcon weight="bold" className="h-5 w-5" />
+    <Modal
+      open
+      onClose={onClose}
+      title={product.name}
+      description={
+        stats?.units
+          ? `${stats.units} vendidos · ${formatMXN(stats.collected)} cobrados`
+          : "Sin ventas todavía"
+      }
+      dismissible={!saving}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={remove}
+            disabled={saving}
+            className="h-11 rounded-md px-4 text-[14px] font-semibold text-danger hover:bg-danger-bg sm:mr-auto"
+          >
+            {confirmDelete ? "Toca otra vez para borrarlo" : "Borrar producto"}
           </button>
-        </div>
-
-        <div className="mt-4 space-y-4">
+          <button
+            type="submit"
+            form="product-sheet-form"
+            disabled={saving}
+            className={buttonClass({ variant: "primary", size: "md" })}
+          >
+            {saving ? <SpinnerGapIcon weight="bold" className="h-5 w-5 animate-spin" /> : null}
+            {saving ? "Guardando…" : "Guardar cambios"}
+          </button>
+        </>
+      }
+    >
+      <form id="product-sheet-form" onSubmit={save}>
+        <div className="space-y-4">
           <label htmlFor="sheet-name" className="block space-y-1.5">
             <span className="text-[13px] font-bold">Nombre</span>
-            <input id="sheet-name" value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
+            <input
+              id="sheet-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={fieldClass}
+            />
           </label>
           <div className="grid grid-cols-2 gap-3">
             {money("sheet-public", "Precio público", publicPrice, setPublicPrice, "0")}
-            {money("sheet-dist", "Precio mayoreo", distributorPrice, setDistributorPrice, "Igual al público")}
+            {money(
+              "sheet-dist",
+              "Precio mayoreo",
+              distributorPrice,
+              setDistributorPrice,
+              "Igual al público",
+            )}
           </div>
           <div>
             {money("sheet-cost", "Costo c/u", cost, setCost, "¿Cuánto te cuesta?")}
@@ -293,26 +331,23 @@ function ProductSheet({
           {showStock && (
             <label htmlFor="sheet-stock" className="block space-y-1.5">
               <span className="text-[13px] font-bold">Existencias</span>
-              <input id="sheet-stock" inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value)} className={fieldClass} />
+              <input
+                id="sheet-stock"
+                inputMode="numeric"
+                value={stock}
+                onChange={(e) => setStock(e.target.value)}
+                className={fieldClass}
+              />
             </label>
           )}
         </div>
 
-        {error && <p role="alert" className="mt-3 text-[13px] font-semibold text-danger">{error}</p>}
-
-        <button type="submit" disabled={saving} className={buttonClass({ variant: "primary", size: "lg", block: true, className: "mt-5" })}>
-          {saving ? <SpinnerGapIcon weight="bold" className="h-5 w-5 animate-spin" /> : null}
-          {saving ? "Guardando…" : "Guardar"}
-        </button>
-        <button
-          type="button"
-          onClick={remove}
-          disabled={saving}
-          className="mt-2 h-11 w-full rounded-md text-[14px] font-semibold text-danger hover:bg-danger-bg"
-        >
-          {confirmDelete ? "Toca otra vez para borrarlo" : "Borrar producto"}
-        </button>
+        {error && (
+          <p role="alert" className="mt-3 text-[13px] font-semibold text-danger">
+            {error}
+          </p>
+        )}
       </form>
-    </div>
+    </Modal>
   );
 }

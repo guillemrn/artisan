@@ -17,6 +17,7 @@ import {
   Filter,
   Loader2,
 } from "lucide-react";
+import { buttonClass } from "@/components/ui/button-styles";
 import { useArtisan } from "@/lib/artisan-store";
 import { formatMXN, formatMXNc, type Sale, type PaymentMethod } from "@/lib/artisan-data";
 import {
@@ -192,16 +193,13 @@ function VentasPage() {
             Ventas
           </h1>
           <p className="mt-1 max-w-[64ch] text-sm leading-6 text-text-secondary">
-            Revisa lo vendido, ubica pendientes y abre tickets sin perder el contexto del cliente.
+            Todo lo que vendiste, lo que te deben y el ticket de cada venta.
           </p>
         </div>
 
-        <Link
-          to="/nueva-venta"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white shadow-fab transition hover:bg-[#1f523b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:w-auto"
-        >
+        <Link to="/nueva-venta" className={buttonClass({ variant: "cta", size: "md" })}>
           <Receipt className="h-4 w-4" />
-          Registrar venta
+          Nueva venta
         </Link>
       </div>
 
@@ -367,7 +365,7 @@ function VentasPage() {
                           .join(" · ")}
                       </p>
                       <p className="mt-0.5 text-[11px] text-text-muted">
-                        Entregado {dateStr} · {timeStr}
+                        {dateStr} · {timeStr}
                       </p>
                       {s.paidAt && s.paidAt !== s.createdAt && (
                         <p className="mt-0.5 text-[11px] font-medium text-primary">
@@ -624,7 +622,7 @@ function VentasPage() {
                 { label: "Cliente", value: cobroSuccess.clientName },
                 { label: "Monto Cobrado", value: formatMXN(cobroSuccess.total) },
                 { label: "Método de Pago", value: cobroSuccess.paymentMethod },
-                { label: "Estado Venta", value: "Entregado y Pagado" },
+                { label: "Estado", value: "Entregada y cobrada" },
               ]}
               onDone={handleCloseCobrarModal}
               actionText="Entendido"

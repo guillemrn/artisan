@@ -1,3 +1,4 @@
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useEffect, useMemo, useState } from "react";
 import { useArtisan } from "@/lib/artisan-store";
 import {
@@ -335,29 +336,29 @@ export function ProductCreationFlow({ onClose, onCreate }: Props) {
             </div>
 
             {SHOW_COST_CALCULATOR && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <MethodButton
-                selected={costMethod === "known"}
-                icon={ReceiptText}
-                title="Sí, ya lo conozco"
-                description="Captura el costo final directamente."
-                onClick={() => {
-                  setCostMethod("known");
-                  setError(null);
-                }}
-              />
-              <MethodButton
-                selected={costMethod === "calculate"}
-                icon={Calculator}
-                title="Ayúdame a calcularlo"
-                description="Desglosa insumos, empaque y producción."
-                onClick={() => {
-                  setCostMethod("calculate");
-                  setError(null);
-                  if (items.length === 0) setItems([newItem("ingredient")]);
-                }}
-              />
-            </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <MethodButton
+                  selected={costMethod === "known"}
+                  icon={ReceiptText}
+                  title="Sí, ya lo conozco"
+                  description="Captura el costo final directamente."
+                  onClick={() => {
+                    setCostMethod("known");
+                    setError(null);
+                  }}
+                />
+                <MethodButton
+                  selected={costMethod === "calculate"}
+                  icon={Calculator}
+                  title="Ayúdame a calcularlo"
+                  description="Desglosa insumos, empaque y producción."
+                  onClick={() => {
+                    setCostMethod("calculate");
+                    setError(null);
+                    if (items.length === 0) setItems([newItem("ingredient")]);
+                  }}
+                />
+              </div>
             )}
 
             {costMethod === "known" && (
@@ -553,24 +554,24 @@ function ModalFrame({
   canClose: boolean;
   wide?: boolean;
 }) {
+  // Mismo marco que el Modal de Grofit; el contenido trae su propio encabezado.
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 px-0 sm:items-center sm:px-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Crear producto"
-      onMouseDown={(event) => {
-        if (canClose && event.currentTarget === event.target) onClose();
-      }}
-    >
-      <div
-        className={`w-full overflow-hidden rounded-t-2xl bg-white shadow-[0_24px_70px_rgba(15,23,42,0.22)] sm:rounded-2xl ${
-          wide ? "sm:max-w-[900px]" : "sm:max-w-[560px]"
-        }`}
-      >
-        {children}
-      </div>
-    </div>
+    <DialogPrimitive.Root open onOpenChange={(next) => !next && canClose && onClose()}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="modal-overlay fixed inset-0 z-50 bg-text-primary/50" />
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onPointerDownOutside={(e) => !canClose && e.preventDefault()}
+          onEscapeKeyDown={(e) => !canClose && e.preventDefault()}
+          className={`modal-content fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] w-full overflow-y-auto rounded-t-lg border-t-2 border-text-primary bg-surface outline-none md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:max-h-[85dvh] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-lg md:border-2 ${
+            wide ? "md:max-w-[900px]" : "md:max-w-[560px]"
+          }`}
+        >
+          <DialogPrimitive.Title className="sr-only">Crear producto</DialogPrimitive.Title>
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
 

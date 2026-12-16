@@ -7,7 +7,6 @@ import {
   CheckCircleIcon,
   CircleNotchIcon,
   ClockIcon,
-  DatabaseIcon,
   DownloadSimpleIcon,
   InfoIcon,
   MagnifyingGlassIcon,
@@ -43,6 +42,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { Modal } from "@/components/ui/modal";
+import { buttonClass } from "@/components/ui/button-styles";
 import { ModalSuccessState } from "@/components/ui/ModalSuccessState";
 import { Metric } from "@/components/ui/metric";
 import { ResultBar } from "@/components/dashboard/ResultBar";
@@ -1484,158 +1485,138 @@ function CSVSheet({ onClose }: { onClose: () => void }) {
   ];
 
   return (
-    <>
-      {/* Backdrop */}
-      <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm" onClick={onClose} />
-
-      {/* Sheet */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 rounded-t-3xl bg-surface border border-border shadow-2xl md:max-w-lg">
-        {/* Handle */}
-        <div className="flex justify-center pt-3 pb-1">
-          <div className="h-1 w-10 rounded-full bg-border" />
-        </div>
-
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-          <div className="flex items-center gap-2">
-            <DatabaseIcon className="h-4 w-4 text-primary" />
-            <h2 className="text-[15px] font-bold text-text-primary">Importar / Exportar CSV</h2>
-          </div>
+    <Modal
+      open
+      onClose={onClose}
+      title="Importar y exportar"
+      description="Descarga tus datos en CSV para abrirlos en Excel, o sube un archivo para cargarlos."
+    >
+      {/* Tabs */}
+      <div className="flex gap-1">
+        {tabs.map((t) => (
           <button
-            onClick={onClose}
-            className="h-8 w-8 grid place-items-center rounded-full hover:bg-muted text-text-muted"
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold border transition ${
+              tab === t.id
+                ? "bg-primary text-white border-primary"
+                : "bg-background text-text-secondary border-border hover:bg-muted"
+            }`}
           >
-            <XIcon className="h-4 w-4" />
+            {t.label}
           </button>
-        </div>
+        ))}
+      </div>
 
-        {/* Tabs */}
-        <div className="flex gap-1 px-5 pt-4">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold border transition ${
-                tab === t.id
-                  ? "bg-primary text-white border-primary"
-                  : "bg-background text-text-secondary border-border hover:bg-muted"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      {/* Content */}
+      <div className="space-y-3 pt-5">
+        {tab === "ventas" && (
+          <>
+            <InfoBox>
+              Exporta todas las ventas registradas en formato CSV. El archivo incluye fecha,
+              cliente, productos, totales, costos y estado de cobro.
+            </InfoBox>
+            <ActionRow
+              icon={<DownloadSimpleIcon className="h-4 w-4" />}
+              label="Exportar ventas"
+              sublabel={`${sales.length} registros`}
+              onClick={() => exportSalesCSV(sales)}
+              variant="primary"
+            />
+            <InfoBox tone="muted">
+              La importación de ventas no está disponible por ahora — los registros de ventas solo
+              se crean desde la app para mantener la integridad de los datos.
+            </InfoBox>
+          </>
+        )}
 
-        {/* Content */}
-        <div className="px-5 py-5 space-y-3">
-          {tab === "ventas" && (
-            <>
-              <InfoBox>
-                Exporta todas las ventas registradas en formato CSV. El archivo incluye fecha,
-                cliente, productos, totales, costos y estado de cobro.
-              </InfoBox>
-              <ActionRow
-                icon={<DownloadSimpleIcon className="h-4 w-4" />}
-                label="Exportar ventas"
-                sublabel={`${sales.length} registros`}
-                onClick={() => exportSalesCSV(sales)}
-                variant="primary"
-              />
-              <InfoBox tone="muted">
-                La importación de ventas no está disponible por ahora — los registros de ventas solo
-                se crean desde la app para mantener la integridad de los datos.
-              </InfoBox>
-            </>
-          )}
+        {tab === "clientes" && (
+          <>
+            <InfoBox>
+              Exporta o importa tu lista de clientes. El CSV debe tener las columnas:{" "}
+              <code className="text-primary font-mono text-[11px]">
+                id, nombre, canal, ultima_entrega
+              </code>
+            </InfoBox>
+            <ActionRow
+              icon={<DownloadSimpleIcon className="h-4 w-4" />}
+              label="Exportar clientes"
+              sublabel={`${clients.length} clientes`}
+              onClick={() => exportClientsCSV(clients)}
+              variant="primary"
+            />
+            <ActionRow
+              icon={<UploadSimpleIcon className="h-4 w-4" />}
+              label="Importar clientes"
+              sublabel="Selecciona un archivo .csv"
+              onClick={() => clientFileRef.current?.click()}
+              variant="secondary"
+            />
+            <input
+              ref={clientFileRef}
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              onChange={() =>
+                handleImportFile(
+                  clientFileRef,
+                  parseClientsCSV as (t: string) => unknown[],
+                  (c) => addClient(c as Parameters<typeof addClient>[0]),
+                  "clientes",
+                )
+              }
+            />
+          </>
+        )}
 
-          {tab === "clientes" && (
-            <>
-              <InfoBox>
-                Exporta o importa tu lista de clientes. El CSV debe tener las columnas:{" "}
-                <code className="text-primary font-mono text-[11px]">
-                  id, nombre, canal, ultima_entrega
-                </code>
-              </InfoBox>
-              <ActionRow
-                icon={<DownloadSimpleIcon className="h-4 w-4" />}
-                label="Exportar clientes"
-                sublabel={`${clients.length} clientes`}
-                onClick={() => exportClientsCSV(clients)}
-                variant="primary"
-              />
-              <ActionRow
-                icon={<UploadSimpleIcon className="h-4 w-4" />}
-                label="Importar clientes"
-                sublabel="Selecciona un archivo .csv"
-                onClick={() => clientFileRef.current?.click()}
-                variant="secondary"
-              />
-              <input
-                ref={clientFileRef}
-                type="file"
-                accept=".csv,text/csv"
-                className="hidden"
-                onChange={() =>
-                  handleImportFile(
-                    clientFileRef,
-                    parseClientsCSV as (t: string) => unknown[],
-                    (c) => addClient(c as Parameters<typeof addClient>[0]),
-                    "clientes",
-                  )
-                }
-              />
-            </>
-          )}
-
-          {tab === "productos" && (
-            <>
-              <InfoBox>
-                Exporta o importa tu catálogo de productos. El CSV debe tener:{" "}
-                <code className="text-primary font-mono text-[11px]">
-                  id, nombre, costo, precio_dist, precio_pub, stock
-                </code>
-              </InfoBox>
-              <ActionRow
-                icon={<DownloadSimpleIcon className="h-4 w-4" />}
-                label="Exportar productos"
-                sublabel={`${products.length} productos`}
-                onClick={() => exportProductsCSV(products)}
-                variant="primary"
-              />
-              <ActionRow
-                icon={<UploadSimpleIcon className="h-4 w-4" />}
-                label="Importar productos"
-                sublabel="Selecciona un archivo .csv"
-                onClick={() => productFileRef.current?.click()}
-                variant="secondary"
-              />
-              <input
-                ref={productFileRef}
-                type="file"
-                accept=".csv,text/csv"
-                className="hidden"
-                onChange={() =>
-                  handleImportFile(
-                    productFileRef,
-                    parseProductsCSV as (t: string) => unknown[],
-                    (p) => addProduct(p as Parameters<typeof addProduct>[0]),
-                    "productos",
-                  )
-                }
-              />
-            </>
-          )}
-        </div>
-
-        {/* Toast */}
-        {toast && (
-          <div className="mx-5 mb-5 rounded-xl bg-primary text-white text-[13px] font-medium px-4 py-3 flex items-center gap-2 shadow-lg">
-            <CheckCircleIcon className="h-4 w-4 shrink-0" />
-            {toast}
-          </div>
+        {tab === "productos" && (
+          <>
+            <InfoBox>
+              Exporta o importa tu catálogo de productos. El CSV debe tener:{" "}
+              <code className="text-primary font-mono text-[11px]">
+                id, nombre, costo, precio_dist, precio_pub, stock
+              </code>
+            </InfoBox>
+            <ActionRow
+              icon={<DownloadSimpleIcon className="h-4 w-4" />}
+              label="Exportar productos"
+              sublabel={`${products.length} productos`}
+              onClick={() => exportProductsCSV(products)}
+              variant="primary"
+            />
+            <ActionRow
+              icon={<UploadSimpleIcon className="h-4 w-4" />}
+              label="Importar productos"
+              sublabel="Selecciona un archivo .csv"
+              onClick={() => productFileRef.current?.click()}
+              variant="secondary"
+            />
+            <input
+              ref={productFileRef}
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              onChange={() =>
+                handleImportFile(
+                  productFileRef,
+                  parseProductsCSV as (t: string) => unknown[],
+                  (p) => addProduct(p as Parameters<typeof addProduct>[0]),
+                  "productos",
+                )
+              }
+            />
+          </>
         )}
       </div>
-    </>
+
+      {/* Toast */}
+      {toast && (
+        <div className="mt-4 rounded-md bg-text-primary text-white text-[13px] font-medium px-4 py-3 flex items-center gap-2 shadow-lg">
+          <CheckCircleIcon className="h-4 w-4 shrink-0" />
+          {toast}
+        </div>
+      )}
+    </Modal>
   );
 }
 
@@ -1709,72 +1690,65 @@ function OnboardingModal({ onClose, onRemindLater }: OnboardingModalProps) {
 
   const steps = [
     {
-      title: "Registra ventas al instante",
-      desc: "Presiona el botón '+ Nueva venta' para iniciar. Registra compras, selecciona clientes y documenta cambios (mermas) en segundos.",
-      icon: <ReceiptIcon className="h-10 w-10 text-text-primary" />,
+      title: "Vende en un minuto",
+      desc: "Toca Nueva venta, elige a quién le vendes y escribe lo que llevó. No tienes que dar de alta tus productos antes.",
+      icon: <ReceiptIcon className="h-8 w-8" weight="bold" />,
     },
     {
-      title: "Tu negocio de un vistazo",
-      desc: "Monitorea tus ventas totales, ganancias estimadas y productos entregados en el Dashboard. Aplica filtros de tiempo para analizar tu rendimiento.",
-      icon: <TrendUpIcon className="h-10 w-10 text-text-primary" />,
+      title: "Ve cuánto te queda",
+      desc: "Aquí en Inicio ves lo que cobraste y cuánto te quedó después de costos. Cambia el periodo para ver tu semana o tu mes.",
+      icon: <TrendUpIcon className="h-8 w-8" weight="bold" />,
     },
     {
-      title: "Controla tu inventario",
-      desc: "Mantén al día tus existencias de producto. Cada venta o cambio realizado descuenta de forma automática tu stock físico.",
-      icon: <PackageIcon className="h-10 w-10 text-text-primary" />,
+      title: "Cobra lo pendiente",
+      desc: "Lo que te pagan después queda en Por cobrar. Cuando te paguen, lo marcas con un toque y deja de aparecer ahí.",
+      icon: <PackageIcon className="h-8 w-8" weight="bold" />,
     },
   ];
 
   const current = steps[step - 1];
+  const isLast = step === steps.length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-border p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-        <div className="flex flex-col items-center text-center">
-          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-surface-2 mb-4 border border-border/40">
-            {current.icon}
-          </div>
-          <div className="flex gap-1.5 mb-2">
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  n === step ? "w-6 bg-primary" : "w-1.5 bg-border"
-                }`}
-              />
-            ))}
-          </div>
-          <p className="text-[12px] font-semibold text-primary">Paso {step} de 3</p>
-          <h3 className="mt-2 font-display text-[18px] font-bold text-text-primary">
-            {current.title}
-          </h3>
-          <p className="mt-2 text-[13px] leading-relaxed text-text-secondary">{current.desc}</p>
-        </div>
-
-        <div className="mt-6 flex flex-col gap-2">
-          {step < 3 ? (
-            <button
-              onClick={() => setStep(step + 1)}
-              className="w-full rounded-xl bg-primary py-3 text-[14px] font-bold text-white transition hover:bg-primary/85"
-            >
-              Siguiente
-            </button>
-          ) : (
-            <button
-              onClick={onClose}
-              className="w-full rounded-xl bg-primary py-3 text-[14px] font-bold text-white transition hover:bg-primary/85"
-            >
-              Comenzar ahora
-            </button>
-          )}
+    <Modal
+      open
+      onClose={onRemindLater}
+      size="sm"
+      title={current.title}
+      description={`Paso ${step} de ${steps.length}`}
+      footer={
+        <>
           <button
+            type="button"
             onClick={onRemindLater}
-            className="w-full py-2.5 text-[13px] font-semibold text-text-muted hover:text-text-secondary transition"
+            className={buttonClass({ variant: "ghost", size: "md" })}
           >
-            Recordarme más tarde
+            Recordarme después
           </button>
-        </div>
+          <button
+            type="button"
+            onClick={isLast ? onClose : () => setStep(step + 1)}
+            className={buttonClass({ variant: isLast ? "cta" : "primary", size: "md" })}
+          >
+            {isLast ? "Empezar a vender" : "Siguiente"}
+          </button>
+        </>
+      }
+    >
+      <div className="flex items-start gap-4">
+        <span className="grid h-14 w-14 shrink-0 place-items-center bg-cta text-cta-foreground">
+          {current.icon}
+        </span>
+        <p className="text-[15px] leading-relaxed text-text-secondary">{current.desc}</p>
       </div>
-    </div>
+      <div className="mt-5 flex gap-1.5" aria-hidden>
+        {steps.map((_, i) => (
+          <span
+            key={i}
+            className={`h-1.5 transition-all duration-300 ${i + 1 === step ? "w-6 bg-text-primary" : "w-1.5 bg-border"}`}
+          />
+        ))}
+      </div>
+    </Modal>
   );
 }

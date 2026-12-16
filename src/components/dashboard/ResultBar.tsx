@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { formatMXNc } from "@/lib/artisan-data";
+import { formatMXN, formatMXNc } from "@/lib/artisan-data";
 
 type Segment = { key: string; label: string; value: number; share: number; swatch: string };
 
@@ -61,12 +61,16 @@ export function ResultBar({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      {/* Lo cobrado es el punto de partida: va grande, y la barra muestra cómo se reparte. */}
+      <div className="flex flex-col gap-1">
         <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-text-primary">
-          De lo que cobraste, ¿cuánto te queda?
+          Cobraste
         </p>
-        <p className="text-[13px] text-text-muted tabular-nums">
-          Cobraste {formatMXNc(collected)} · {salesCount} {salesCount === 1 ? "venta" : "ventas"}
+        <p className="font-display text-[40px] font-black leading-none tracking-[-0.03em] tabular-nums md:text-[48px]">
+          {formatMXN(collected)}
+        </p>
+        <p className="mt-1 text-[14px] text-text-secondary">
+          En {salesCount} {salesCount === 1 ? "venta" : "ventas"}. Así se reparte cada peso:
         </p>
       </div>
 
