@@ -78,7 +78,7 @@ export function Modal({
               </DialogPrimitive.Close>
             ) : null}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 md:px-6 md:pb-6">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-5 md:px-6 md:pb-6">{children}</div>
           {footer ? (
             <div className="flex flex-col-reverse gap-2 border-t border-border px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:flex-row sm:justify-end md:px-6 md:pb-4">
               {footer}

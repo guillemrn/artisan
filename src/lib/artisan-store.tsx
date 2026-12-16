@@ -23,6 +23,7 @@ import {
 import { buildRegisterSalePayload } from "./artisan-sale-registration";
 import { applyCostToSales } from "./artisan-sale-calculations";
 import type { ProductCosting } from "./product-costing";
+import { computeSettlement, type UnsoldAction } from "./sale-settlement";
 
 import { useAuth } from "@/core/auth/auth-context";
 import { supabase } from "@/core/supabase/client";
@@ -47,6 +48,15 @@ type Ctx = {
   sales: Sale[];
   addSale: (s: Sale) => Promise<void>;
   updateSaleStatus: (id: string, status: Sale["status"], payment: PaymentMethod) => Promise<void>;
+  /** Cobra una nota ajustando cuántas piezas se vendieron de verdad. */
+  settleSale: (
+    id: string,
+    sold: Record<string, number>,
+    unsoldAction: UnsoldAction,
+    payment: PaymentMethod,
+  ) => Promise<Sale>;
+  /** Cancela una nota por cobrar: deja de contar en ventas y en lo que te deben. */
+  cancelSale: (id: string, restock: boolean) => Promise<void>;
   getSale: (id: string) => Sale | undefined;
   lastSaleId: string | null;
   setLastSaleId: (id: string | null) => void;
@@ -80,6 +90,13 @@ function applyStockDeduction(products: Product[], sale: Sale): Product[] {
     if (!item || !tracksStock(p)) return p;
     return { ...p, stock: Math.max(0, p.stock - item.qty - (item.returnQty ?? 0)) };
   });
+}
+
+function restockProducts(products: Product[], restock: Record<string, number>): Product[] {
+  if (Object.keys(restock).length === 0) return products;
+  return products.map((p) =>
+    restock[p.id] && tracksStock(p) ? { ...p, stock: p.stock + restock[p.id] } : p,
+  );
 }
 
 function updateClientLastDelivery(clients: Client[], clientId: string): Client[] {
@@ -277,6 +294,80 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
           ),
           clients,
           products: allProducts,
+        });
+      },
+      settleSale: async (id, sold, unsoldAction, payment) => {
+        const sale = sales.find((s) => s.id === id);
+        if (!sale) throw new Error("No encontramos esa nota.");
+        const preview = computeSettlement(sale, sold, unsoldAction);
+        if (preview.soldPieces === 0) throw new Error("Si no se vendió nada, cancela la nota.");
+
+        if (isDemo) {
+          const settled: Sale = {
+            ...sale,
+            items: preview.items,
+            total: preview.total,
+            cost: preview.cost,
+            profit: preview.profit,
+            payment,
+            status: "Entregado",
+            paidAt: new Date().toISOString(),
+          };
+          persist({
+            sales: sales.map((s) => (s.id === id ? settled : s)),
+            clients,
+            products: restockProducts(allProducts, preview.restock),
+          });
+          return settled;
+        }
+
+        await requireActiveSession();
+        const { data: row, error } = await supabase.rpc("settle_sale", {
+          p_sale_id: id,
+          p_sold: Object.entries(sold).map(([productId, qty]) => ({ productId, qty })),
+          p_unsold_action: unsoldAction,
+          p_payment: payment,
+        });
+        if (error) {
+          console.error("Error settling sale:", error);
+          throw new Error(error.message || "No se pudo cobrar la nota.");
+        }
+        const settled = mapDatabaseSale(row);
+        persist({
+          sales: sales.map((s) => (s.id === id ? settled : s)),
+          clients,
+          products: restockProducts(allProducts, preview.restock),
+        });
+        return settled;
+      },
+      cancelSale: async (id, restock) => {
+        const sale = sales.find((s) => s.id === id);
+        if (!sale) throw new Error("No encontramos esa nota.");
+        const restockMap: Record<string, number> = {};
+        if (restock) for (const i of sale.items) restockMap[i.productId] = i.qty;
+
+        if (!isDemo) {
+          await requireActiveSession();
+          const { error } = await supabase.rpc("cancel_sale", {
+            p_sale_id: id,
+            p_restock: restock,
+          });
+          if (error) {
+            console.error("Error cancelling sale:", error);
+            throw new Error(error.message || "No se pudo cancelar la nota.");
+          }
+        }
+
+        // `persist` conserva las ventas que ya estaban, así que aquí se quita a mano.
+        queryClient.setQueryData<ArtisanData>(queryKey, (old) => {
+          const base = old ?? { sales, clients: allClients, products: allProducts };
+          const next: ArtisanData = {
+            ...base,
+            sales: base.sales.filter((s) => s.id !== id),
+            products: restockProducts(base.products, restockMap),
+          };
+          if (isDemo) saveArtisanData(next);
+          return next;
         });
       },
       draft,
@@ -548,6 +639,7 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
       lastSaleId,
       inventoryEnabled,
       hasWalkInRow,
+      allClients,
       isLoading,
       loadError,
       persist,

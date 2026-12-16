@@ -523,9 +523,11 @@ html[data-cookie-banner="visible"] .auth-shell-content {
 /* Modal único: la hoja sube en celular; en escritorio el diálogo aparece. */
 @keyframes modalOverlayIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes modalSheetIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
+/* Solo opacidad y escala: el centrado lo hace la propiedad `translate` de Tailwind,
+   y un `transform: translate(...)` aquí se sumaría y haría que el modal brincara. */
 @keyframes modalDialogIn {
-  from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 .modal-overlay[data-state="open"] { animation: modalOverlayIn 180ms ease-out; }
 .modal-content[data-state="open"] { animation: modalSheetIn 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }

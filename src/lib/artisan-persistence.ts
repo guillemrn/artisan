@@ -196,6 +196,8 @@ export async function fetchArtisanData(expectedUserId?: string): Promise<Artisan
   const salesMap = new Map<string, Sale>();
 
   dbSales.forEach((s) => {
+    // Las notas canceladas se guardan como historial, pero no cuentan en nada.
+    if ((s as DatabaseSale).status === "Cancelada") return;
     const sale = mapDatabaseSale(s as DatabaseSale);
 
     salesMap.set(sale.id, sale);

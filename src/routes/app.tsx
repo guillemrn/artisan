@@ -6,7 +6,6 @@ import {
   CaretDownIcon,
   CheckCircleIcon,
   CircleNotchIcon,
-  ClockIcon,
   DownloadSimpleIcon,
   InfoIcon,
   MagnifyingGlassIcon,
@@ -30,7 +29,6 @@ import {
   getSaleDashboardDate,
   getSalePaymentDate,
   type Sale,
-  type PaymentMethod,
   type Product,
   type Client,
 } from "@/lib/artisan-data";
@@ -47,6 +45,8 @@ import { buttonClass } from "@/components/ui/button-styles";
 import { ModalSuccessState } from "@/components/ui/ModalSuccessState";
 import { Metric } from "@/components/ui/metric";
 import { ResultBar } from "@/components/dashboard/ResultBar";
+import { CobrarSheet } from "@/components/sales/CobrarSheet";
+import { PendingSalesSheet } from "@/components/sales/PendingSalesSheet";
 import { ReturnsByClient, type ClientReturns } from "@/components/dashboard/ReturnsByClient";
 import { WeekCollected } from "@/components/dashboard/WeekCollected";
 import { FirstRun } from "@/components/dashboard/FirstRun";
@@ -123,7 +123,7 @@ function isDateInPeriod(
 function Home() {
   const { user } = useAuth();
 
-  const { sales, products, clients, updateSaleStatus, updateProduct, isLoading, loadError } =
+  const { sales, products, clients, updateProduct, isLoading, loadError } =
     useArtisan();
 
   // Solo los productos que llevan inventario aparecen en "Agregar inventario".
@@ -146,11 +146,7 @@ function Home() {
 
   // States for Cobrar Confirmation & Pending Sales Modals
   const [saleToCobrar, setSaleToCobrar] = useState<Sale | null>(null);
-  const [selectedPayment, setSelectedPayment] = useState<PaymentMethod>("Efectivo");
-  const [isCobrando, setIsCobrando] = useState(false);
-  const [cobroError, setCobroError] = useState<string | null>(null);
   const [isPendingSalesModalOpen, setIsPendingSalesModalOpen] = useState(false);
-  const [modalOpenId, setModalOpenId] = useState<string | null>(null);
 
   // State for Add Inventory Modal
   const [isAddStockModalOpen, setIsAddStockModalOpen] = useState(false);
@@ -200,42 +196,7 @@ function Home() {
     }
   };
 
-  const handleOpenCobrarModal = (sale: Sale) => {
-    setSaleToCobrar(sale);
-    setCobroError(null);
-    setIsCobrando(false);
-    setSelectedPayment(
-      ["Pendiente", "Consignación"].includes(sale.payment) ? "Efectivo" : sale.payment,
-    );
-  };
-
-  const handleCloseCobrarModal = () => {
-    if (isCobrando) return;
-    setSaleToCobrar(null);
-    setCobroError(null);
-  };
-
-  const handleConfirmCobro = async () => {
-    if (!saleToCobrar || isCobrando) return;
-
-    setIsCobrando(true);
-    setCobroError(null);
-
-    try {
-      await updateSaleStatus(saleToCobrar.id, "Entregado", selectedPayment);
-      toast.success("Venta marcada como cobrada correctamente");
-      setSaleToCobrar(null);
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "No se pudo registrar el cobro. Inténtalo nuevamente.";
-      setCobroError(message);
-      toast.error("No se pudo registrar el cobro");
-    } finally {
-      setIsCobrando(false);
-    }
-  };
+  const handleOpenCobrarModal = (sale: Sale) => setSaleToCobrar(sale);
 
   const allPendingSales = useMemo(() => {
     return sales.filter((s) => s.status === "Pendiente");
@@ -978,159 +939,15 @@ function Home() {
         />
       )}
 
-      {/* Modal 1: Confirmation Modal for Cobrar */}
-      <Dialog open={!!saleToCobrar} onOpenChange={(open) => !open && handleCloseCobrarModal()}>
-        <DialogContent className="max-w-md rounded-2xl p-6">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-text-primary flex items-center gap-2">
-              <CheckCircleIcon className="h-5 w-5 text-success" />
-              Confirmar Cobro de Venta
-            </DialogTitle>
-            <DialogDescription className="text-xs text-text-muted mt-1">
-              Selecciona el método de pago para registrar el cobro de esta venta.
-            </DialogDescription>
-          </DialogHeader>
+      <CobrarSheet sale={saleToCobrar} onClose={() => setSaleToCobrar(null)} />
 
-          {saleToCobrar && (
-            <div className="space-y-4 py-2">
-              <div className="bg-surface-2 p-4 rounded-xl border border-border/80 space-y-2 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-text-muted">Cliente:</span>
-                  <span className="font-bold text-text-primary">{saleToCobrar.clientName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-text-muted">Fecha:</span>
-                  <span className="font-medium text-text-secondary">
-                    {new Date(saleToCobrar.createdAt).toLocaleDateString("es-MX", {
-                      day: "2-digit",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-text-muted">Productos:</span>
-                  <span className="font-medium text-text-secondary text-right max-w-[200px] truncate">
-                    {saleToCobrar.items.map((i) => `${i.productName} (x${i.qty})`).join(", ")}
-                  </span>
-                </div>
-                <div className="border-t border-border pt-2 flex justify-between items-center text-sm">
-                  <span className="text-text-muted font-medium">Monto Total:</span>
-                  <span className="text-base font-bold text-success">
-                    {formatMXN(saleToCobrar.total)}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-[12px] font-semibold text-text-muted">
-                  Método de Pago
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {(["Efectivo", "Transferencia"] as PaymentMethod[]).map((method) => (
-                    <button
-                      key={method}
-                      type="button"
-                      disabled={isCobrando}
-                      onClick={() => setSelectedPayment(method)}
-                      className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition text-center cursor-pointer ${
-                        selectedPayment === method
-                          ? "border-primary bg-primary/10 text-primary"
-                          : "border-border bg-white text-text-secondary hover:bg-surface-2"
-                      } disabled:opacity-60`}
-                    >
-                      {method}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {cobroError && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-danger/30 bg-danger-bg px-3 py-2.5 text-xs font-medium text-danger"
-                >
-                  {cobroError}
-                </div>
-              )}
-
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  disabled={isCobrando}
-                  onClick={handleCloseCobrarModal}
-                  className="flex-1 py-2.5 rounded-xl border border-border text-xs font-semibold text-text-secondary hover:bg-surface-2 transition cursor-pointer disabled:opacity-60"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  disabled={isCobrando}
-                  onClick={handleConfirmCobro}
-                  className="flex-1 py-2.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/85 transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-80"
-                >
-                  {isCobrando ? (
-                    <>
-                      <CircleNotchIcon className="h-4 w-4 animate-spin" />
-                      Procesando...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircleIcon className="h-4 w-4" />
-                      Confirmar Cobro
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Modal 2: Pending Sales Modal (All Pending Sales) */}
-      <Dialog open={isPendingSalesModalOpen} onOpenChange={setIsPendingSalesModalOpen}>
-        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-6 rounded-2xl">
-          <DialogHeader className="pb-3 border-b border-border">
-            <div className="flex justify-between items-center pr-6">
-              <div>
-                <DialogTitle className="text-lg font-bold text-text-primary flex items-center gap-2">
-                  <ClockIcon className="h-5 w-5 text-warning" />
-                  Ventas Por Cobrar (Todas)
-                </DialogTitle>
-                <DialogDescription className="text-xs text-text-muted mt-0.5">
-                  Ventas pendientes de cobro sin importar el filtro de fecha.
-                </DialogDescription>
-              </div>
-              <div className="text-right">
-                <p className="text-[12px] font-semibold text-text-muted">Total por cobrar</p>
-                <p className="text-lg font-bold tabular-nums text-warning">
-                  {formatMXN(allPendingSalesTotal)}
-                </p>
-              </div>
-            </div>
-          </DialogHeader>
-
-          <div className="flex-1 overflow-y-auto py-3 pr-1 space-y-3">
-            {allPendingSales.length === 0 ? (
-              <div className="py-12 text-center text-text-muted">
-                <CheckCircleIcon className="h-10 w-10 mx-auto text-success mb-2 opacity-80" />
-                <p className="font-semibold text-sm">¡No hay ventas pendientes por cobrar!</p>
-                <p className="text-xs mt-1">
-                  Todas las ventas registradas han sido entregadas y cobradas.
-                </p>
-              </div>
-            ) : (
-              <SalesTable
-                sales={allPendingSales}
-                onCobrar={handleOpenCobrarModal}
-                caption="Ventas por cobrar"
-                layout="list"
-              />
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <PendingSalesSheet
+        open={isPendingSalesModalOpen}
+        onClose={() => setIsPendingSalesModalOpen(false)}
+        sales={allPendingSales}
+        total={allPendingSalesTotal}
+        onCobrar={handleOpenCobrarModal}
+      />
 
       {/* Modal 3: Add Inventory Modal */}
       <Dialog
