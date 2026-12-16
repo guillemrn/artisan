@@ -18,10 +18,12 @@ export function CobrarSheet({
   sale,
   onClose,
   onSettled,
+  onCancelled,
 }: {
   sale: Sale | null;
   onClose: () => void;
   onSettled?: (sale: Sale) => void;
+  onCancelled?: (saleId: string) => void;
 }) {
   const { settleSale, cancelSale, allProducts } = useArtisan();
   const [sold, setSold] = useState<Record<string, number>>({});
@@ -82,6 +84,7 @@ export function CobrarSheet({
     try {
       await cancelSale(sale.id, unsoldAction === "restock");
       toast.success(`Cancelaste la nota de ${sale.clientName}`);
+      onCancelled?.(sale.id);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo cancelar. Inténtalo otra vez.");

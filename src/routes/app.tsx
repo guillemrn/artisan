@@ -47,6 +47,7 @@ import { Metric } from "@/components/ui/metric";
 import { ResultBar } from "@/components/dashboard/ResultBar";
 import { CobrarSheet } from "@/components/sales/CobrarSheet";
 import { PendingSalesSheet } from "@/components/sales/PendingSalesSheet";
+import { useSaleDrawer } from "@/components/sales/SaleDrawer";
 import { ReturnsByClient, type ClientReturns } from "@/components/dashboard/ReturnsByClient";
 import { WeekCollected } from "@/components/dashboard/WeekCollected";
 import { FirstRun } from "@/components/dashboard/FirstRun";
@@ -125,6 +126,7 @@ function Home() {
 
   const { sales, products, clients, updateProduct, isLoading, loadError } =
     useArtisan();
+  const saleDrawer = useSaleDrawer();
 
   // Solo los productos que llevan inventario aparecen en "Agregar inventario".
   const stockProducts = useMemo(() => products.filter(tracksStock), [products]);
@@ -947,6 +949,10 @@ function Home() {
         sales={allPendingSales}
         total={allPendingSalesTotal}
         onCobrar={handleOpenCobrarModal}
+        onOpenTicket={(sale, ids) => {
+          setIsPendingSalesModalOpen(false);
+          saleDrawer?.openSale(sale.id, ids, { advanceOnSettle: true });
+        }}
       />
 
       {/* Modal 3: Add Inventory Modal */}

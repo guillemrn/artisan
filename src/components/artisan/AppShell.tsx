@@ -197,7 +197,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        <main className="w-full max-w-full flex-1 overflow-x-hidden pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pb-12 lg:px-10">
+        <main className="app-main w-full max-w-full flex-1 overflow-x-hidden pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pb-12 lg:px-10">
           <div className="w-full max-w-full">{children}</div>
         </main>
 

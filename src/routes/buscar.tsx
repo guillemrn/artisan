@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useSaleDrawer } from "@/components/sales/SaleDrawer";
 import { useMemo, useState } from "react";
 import { Package, Receipt, Search, Store, User } from "lucide-react";
 import { useArtisan } from "@/lib/artisan-store";
@@ -21,6 +22,7 @@ function Buscar() {
   const navigate = useNavigate();
   const { q = "" } = Route.useSearch();
   const { sales, clients, products, isLoading, loadError } = useArtisan();
+  const saleDrawer = useSaleDrawer();
   const [inputVal, setInputVal] = useState(q);
   const query = (inputVal || q).trim().toLowerCase();
 
@@ -106,10 +108,10 @@ function Buscar() {
           <ul className="mt-3 grid gap-2">
             {results.sales.map((s) => (
               <li key={s.id}>
-                <Link
-                  to="/ticket/$saleId"
-                  params={{ saleId: s.id }}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-white px-4 py-3 transition hover:border-primary/40"
+                <button
+ type="button"
+ onClick={() => saleDrawer?.openSale(s.id, results.sales.map((x) => x.id))}
+                  className="flex w-full items-center gap-3 rounded-2xl border border-border bg-white px-4 py-3 text-left transition hover:border-primary/40"
                 >
                   <Receipt className="h-5 w-5 text-primary shrink-0" />
                   <div className="flex-1 min-w-0">
@@ -119,7 +121,7 @@ function Buscar() {
                     </p>
                   </div>
                   <span className="text-[14px] font-bold shrink-0">{formatMXN(s.total)}</span>
-                </Link>
+                </button>
               </li>
             ))}
           </ul>

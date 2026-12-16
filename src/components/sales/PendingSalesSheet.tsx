@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { ReceiptIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 
@@ -24,12 +23,15 @@ export function PendingSalesSheet({
   sales,
   total,
   onCobrar,
+  onOpenTicket,
 }: {
   open: boolean;
   onClose: () => void;
   sales: Sale[];
   total: number;
   onCobrar: (sale: Sale) => void;
+  /** Abre el panel de la venta con todas las notas en orden, para pasar de una a otra. */
+  onOpenTicket: (sale: Sale, orderedIds: string[]) => void;
 }) {
   const oldest = [...sales].sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
@@ -90,15 +92,15 @@ export function PendingSalesSheet({
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <Link
-                      to="/ticket/$saleId"
-                      params={{ saleId: s.id }}
+                    <button
+                      type="button"
+                      onClick={() => onOpenTicket(s, oldest.map((x) => x.id))}
                       aria-label={`Ver ticket de ${s.clientName}`}
                       title="Ver ticket"
                       className="flex h-11 w-11 items-center justify-center rounded-md text-text-secondary transition hover:bg-surface-2 hover:text-text-primary"
                     >
                       <ReceiptIcon className="h-5 w-5" />
-                    </Link>
+                    </button>
                     <button
                       type="button"
                       onClick={() => onCobrar(s)}

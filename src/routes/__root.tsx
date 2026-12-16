@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { SaleDrawerProvider } from "@/components/sales/SaleDrawer";
 import {
   Outlet,
   createRootRouteWithContext,
@@ -143,9 +144,11 @@ function AuthGate() {
 
   return (
     <ArtisanProvider>
-      <AppShell>
-        <Outlet />
-      </AppShell>
+      <SaleDrawerProvider>
+        <AppShell>
+          <Outlet />
+        </AppShell>
+      </SaleDrawerProvider>
       <CookieBanner />
     </ArtisanProvider>
   );

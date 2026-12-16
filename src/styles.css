@@ -534,7 +534,15 @@ html[data-cookie-banner="visible"] .auth-shell-content {
 @media (min-width: 768px) {
   .modal-content[data-state="open"] { animation: modalDialogIn 200ms ease-out; }
 }
+/* Con el panel de venta abierto en pantallas anchas, el contenido se recorre para que
+   la lista siga visible y se pueda tocar otra fila. */
+@media (min-width: 1024px) {
+  html.drawer-open .app-main { padding-right: calc(440px + 2.5rem); }
+}
+@keyframes drawerIn { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.drawer-panel[data-state="open"] { animation: drawerIn 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) {
   .modal-overlay[data-state="open"],
-  .modal-content[data-state="open"] { animation: none; }
+  .modal-content[data-state="open"],
+  .drawer-panel[data-state="open"] { animation: none; }
 }

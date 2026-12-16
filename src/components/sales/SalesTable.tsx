@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { CaretDownIcon, ReceiptIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button-styles";
+import { useSaleDrawer } from "@/components/sales/SaleDrawer";
 import { formatMXNc, type Sale } from "@/lib/artisan-data";
 import {
   channelLabel,
@@ -41,6 +41,9 @@ export function SalesTable({
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const show = (c: SalesTableColumn) => columns.includes(c);
+  const saleDrawer = useSaleDrawer();
+  const listIds = sales.map((s) => s.id);
+  const openTicket = (sale: Sale) => saleDrawer?.openSale(sale.id, listIds);
 
   if (sales.length === 0) {
     return (
@@ -78,7 +81,10 @@ export function SalesTable({
               return (
                 <tr
                   key={s.id}
-                  className="border-b border-border-soft align-top transition-colors hover:bg-surface-2"
+                  className={clsx(
+                    "border-b border-border-soft align-top transition-colors hover:bg-surface-2",
+                    saleDrawer?.activeId === s.id && "bg-surface-2 shadow-[inset_3px_0_0_#111111]",
+                  )}
                 >
                   {show("date") && (
                     <td className="whitespace-nowrap py-3 pr-4">
@@ -123,7 +129,7 @@ export function SalesTable({
                     </td>
                   )}
                   <td className="py-2 pl-4">
-                    <SaleActions sale={s} onCobrar={onCobrar} />
+                    <SaleActions sale={s} onCobrar={onCobrar} onTicket={openTicket} />
                   </td>
                 </tr>
               );
@@ -204,7 +210,7 @@ export function SalesTable({
 
               {(open || isCollectable(s)) && (
                 <div className="pb-3">
-                  <SaleActions sale={s} onCobrar={onCobrar} block />
+                  <SaleActions sale={s} onCobrar={onCobrar} onTicket={openTicket} block />
                 </div>
               )}
             </li>
@@ -218,10 +224,12 @@ export function SalesTable({
 function SaleActions({
   sale,
   onCobrar,
+  onTicket,
   block = false,
 }: {
   sale: Sale;
   onCobrar?: (sale: Sale) => void;
+  onTicket: (sale: Sale) => void;
   block?: boolean;
 }) {
   return (
@@ -239,15 +247,15 @@ function SaleActions({
           Cobrar
         </button>
       )}
-      <Link
-        to="/ticket/$saleId"
-        params={{ saleId: sale.id }}
+      <button
+        type="button"
+        onClick={() => onTicket(sale)}
         aria-label={`Ver ticket de ${sale.clientName}`}
         className={buttonClass({ variant: "secondary", size: "sm" })}
       >
         <ReceiptIcon className="h-4 w-4" />
         Ticket
-      </Link>
+      </button>
     </div>
   );
 }

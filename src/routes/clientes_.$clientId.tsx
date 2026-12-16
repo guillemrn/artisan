@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useSaleDrawer } from "@/components/sales/SaleDrawer";
 import { useArtisan } from "@/lib/artisan-store";
 import { formatMXN } from "@/lib/artisan-data";
 import {
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/clientes_/$clientId")({
 function ClientDetail() {
   const { clientId } = Route.useParams();
   const { clients, sales, isLoading, loadError } = useArtisan();
+  const saleDrawer = useSaleDrawer();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<"all" | "month">("all");
 
@@ -265,13 +267,13 @@ function ClientDetail() {
                   </div>
 
                   <div className="pt-2 border-t border-border flex gap-2">
-                    <Link
-                      to="/ticket/$saleId"
-                      params={{ saleId: sale.id }}
+                    <button
+ type="button"
+ onClick={() => saleDrawer?.openSale(sale.id, filteredSales.map((x) => x.id))}
                       className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted text-text-secondary text-[13px] font-semibold py-2 transition hover:bg-border"
                     >
                       <Receipt className="h-4 w-4" /> Ver Ticket
-                    </Link>
+                    </button>
                   </div>
                 </div>
               </li>
@@ -338,13 +340,13 @@ function ClientDetail() {
                       <p className="font-bold text-primary">{formatMXN(s.total)}</p>
                     </td>
                     <td className="py-3.5 px-4 text-right">
-                      <Link
-                        to="/ticket/$saleId"
-                        params={{ saleId: s.id }}
+                      <button
+ type="button"
+ onClick={() => saleDrawer?.openSale(s.id, filteredSales.map((x) => x.id))}
                         className="inline-flex items-center gap-1.5 text-primary hover:underline font-semibold"
                       >
                         Ver
-                      </Link>
+                      </button>
                     </td>
                   </tr>
                 ))}

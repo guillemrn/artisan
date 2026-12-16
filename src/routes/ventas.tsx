@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSaleDrawer } from "@/components/sales/SaleDrawer";
 import { useState, useMemo, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import {
   Receipt,
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/ventas")({
 
 function VentasPage() {
   const { sales, isLoading, loadError } = useArtisan();
+  const saleDrawer = useSaleDrawer();
 
   // Filters state
   const [searchQuery, setSearchQuery] = useState("");
@@ -384,14 +386,14 @@ function VentasPage() {
                             Cobrar
                           </button>
                         )}
-                        <Link
-                          to="/ticket/$saleId"
-                          params={{ saleId: s.id }}
+                        <button
+ type="button"
+ onClick={() => saleDrawer?.openSale(s.id, filteredSales.map((x) => x.id))}
                           className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted text-text-secondary text-[13px] font-semibold px-4 py-2 transition hover:bg-border"
                         >
                           <Receipt className="h-4 w-4" />
                           Ticket
-                        </Link>
+                        </button>
                       </div>
                     </div>
                   )}
@@ -499,13 +501,13 @@ function VentasPage() {
                               Cobrar
                             </button>
                           )}
-                          <Link
-                            to="/ticket/$saleId"
-                            params={{ saleId: s.id }}
+                          <button
+ type="button"
+ onClick={() => saleDrawer?.openSale(s.id, filteredSales.map((x) => x.id))}
                             className="border border-border bg-white hover:bg-muted text-text-secondary text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition inline-flex items-center gap-1"
                           >
                             <Receipt className="h-3 w-3" /> Ticket
-                          </Link>
+                          </button>
                         </div>
                       </td>
                     </tr>
