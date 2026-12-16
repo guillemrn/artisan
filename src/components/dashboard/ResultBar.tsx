@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { formatMXN, formatMXNc } from "@/lib/artisan-data";
+import { formatMXNc } from "@/lib/artisan-data";
 
 type Segment = { key: string; label: string; value: number; share: number; swatch: string };
 
@@ -11,12 +11,10 @@ export function ResultBar({
   collected,
   cost,
   merma,
-  salesCount,
 }: {
   collected: number;
   cost: number;
   merma: number;
-  salesCount: number;
 }) {
   if (collected <= 0) {
     return (
@@ -61,21 +59,13 @@ export function ResultBar({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Lo cobrado es el punto de partida: va grande, y la barra muestra cómo se reparte. */}
-      <div className="flex flex-col gap-1">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-text-primary">
-          Cobraste
-        </p>
-        <p className="font-display text-[40px] font-black leading-none tracking-[-0.03em] tabular-nums md:text-[48px]">
-          {formatMXN(collected)}
-        </p>
-        <p className="mt-1 text-[14px] text-text-secondary">
-          En {salesCount} {salesCount === 1 ? "venta" : "ventas"}. Así se reparte cada peso:
-        </p>
-      </div>
+      {/* Lo cobrado vive en la fila de indicadores; aquí solo se explica cómo se reparte. */}
+      <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-text-primary">
+        Así se reparte lo que cobraste
+      </p>
 
       <div
-        className="animate-bar-in flex h-7 gap-0.5 md:h-8"
+        className="animate-bar-in flex h-10 gap-0.5 md:h-14"
         role="img"
         aria-label={segments.map((s) => `${s.label} ${formatMXNc(s.value)}`).join(", ")}
       >
@@ -105,9 +95,7 @@ export function ResultBar({
               <dt className="flex items-center gap-2 text-[13px] text-text-secondary">
                 <span className={clsx("h-3 w-3 shrink-0", s.swatch)} aria-hidden />
                 {s.label}
-                {!(isKeep && merma <= 0) && (
-                  <span className="text-text-muted">· {pctOfCollected(Math.abs(s.value))}</span>
-                )}
+                <span className="text-text-muted">· {pctOfCollected(Math.abs(s.value))}</span>
               </dt>
               <dd
                 className={clsx(
@@ -118,10 +106,7 @@ export function ResultBar({
                   isKeep && s.value < 0 ? "text-danger" : "text-text-primary",
                 )}
               >
-                {isKeep && merma <= 0
-                  ? // Sin merma, el monto ya es el número grande del dashboard: aquí solo el margen.
-                    pctOfCollected(Math.abs(s.value))
-                  : s.value < 0
+                {s.value < 0
                     ? `−${formatMXNc(Math.abs(s.value))}`
                     : formatMXNc(s.value)}
               </dd>
@@ -130,11 +115,12 @@ export function ResultBar({
         })}
       </dl>
 
-      {merma > 0 && (
-        <p className="text-[13px] text-text-muted">
-          “Te queda” es tu ganancia bruta menos la merma.
-        </p>
-      )}
+      <p className="text-[13px] text-text-muted">
+        {keeps >= 0
+          ? `De cada $100 que entran, te quedan $${Math.round((keeps / collected) * 100)} antes de gastos.`
+          : "Por ahora tus costos superan lo que cobraste."}
+        {merma > 0 && " “Te queda” ya descuenta la merma."}
+      </p>
     </div>
   );
 }

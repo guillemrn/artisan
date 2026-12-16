@@ -43,7 +43,7 @@ export function FirstRun({ firstName, dateLabel }: { firstName: string; dateLabe
             </span>
           </div>
           <div aria-hidden className="pointer-events-none select-none opacity-70">
-            <ResultBar collected={1000} cost={420} merma={0} salesCount={8} />
+            <ResultBar collected={1000} cost={420} merma={0} />
           </div>
           <p className="mt-4 text-[14px] text-text-secondary">
             Con cada venta, Grofit suma lo que cobraste, resta lo que te costó y te dice cuánto te

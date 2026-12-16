@@ -52,6 +52,7 @@ export function Metric({
   unit,
   sub,
   tone = "neutral",
+  highlight = false,
   onClick,
 }: {
   label: string;
@@ -59,6 +60,8 @@ export function Metric({
   unit?: string;
   sub: string;
   tone?: "neutral" | "success" | "warning";
+  /** Dato principal de la fila: fondo suave y cifra más grande. */
+  highlight?: boolean;
   onClick?: () => void;
 }) {
   const subColor =
@@ -67,7 +70,11 @@ export function Metric({
     <>
       <span className="text-[13px] text-text-muted">{label}</span>
       <span className="flex items-baseline gap-1.5">
-        <span className="truncate font-display text-[24px] font-bold leading-tight tracking-[-0.01em] tabular-nums text-text-primary md:text-[28px]">
+        <span
+          className={`truncate font-display leading-tight tracking-[-0.01em] tabular-nums text-text-primary ${
+            highlight ? "text-[28px] font-black md:text-[32px]" : "text-[24px] font-bold md:text-[28px]"
+          }`}
+        >
           {value}
         </span>
         {unit && <span className="text-[14px] font-semibold text-text-primary">{unit}</span>}
@@ -77,8 +84,9 @@ export function Metric({
       </span>
     </>
   );
-  const className =
-    "flex min-w-0 flex-col gap-0.5 border-border py-4 pr-4 text-left [&:nth-child(even)]:border-l [&:nth-child(even)]:pl-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0 [&:nth-child(-n+2)]:border-b lg:[&:nth-child(-n+2)]:border-b-0";
+  const className = `flex min-w-0 flex-col gap-0.5 border-border py-4 pr-4 text-left [&:nth-child(even)]:border-l [&:nth-child(even)]:pl-4 lg:border-l lg:pl-5 lg:first:border-l-0 [&:nth-child(-n+2)]:border-b lg:[&:nth-child(-n+2)]:border-b-0 ${
+    highlight ? "bg-surface-2 pl-4" : "lg:first:pl-0"
+  }`;
   if (onClick) {
     return (
       <button

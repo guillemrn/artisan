@@ -769,7 +769,6 @@ function Home() {
             collected={kpiData.salesTotal}
             cost={kpiData.costTotal}
             merma={kpiData.mermaCostTotal}
-            salesCount={fullyFilteredPaidSales.length}
           />
         </div>
       </section>
@@ -780,6 +779,18 @@ function Home() {
         className="grid grid-cols-2 border-y border-border lg:grid-cols-4"
       >
         <Metric
+          label="Cobraste"
+          value={formatMXN(kpiData.salesTotal)}
+          sub={
+            fullyFilteredPaidSales.length === 0
+              ? "Sin cobros en el periodo"
+              : `en ${fullyFilteredPaidSales.length} ${fullyFilteredPaidSales.length === 1 ? "venta" : "ventas"}${
+                  kpiData.returnsTotal > 0 ? ` · ${kpiData.returnsTotal} piezas cambiadas` : ""
+                }`
+          }
+          highlight
+        />
+        <Metric
           label="Por cobrar"
           value={formatMXN(allPendingSalesTotal)}
           sub={
@@ -789,13 +800,6 @@ function Home() {
           }
           tone={allPendingSales.length === 0 ? "success" : "warning"}
           onClick={allPendingSales.length > 0 ? () => setIsPendingSalesModalOpen(true) : undefined}
-        />
-        <Metric
-          label="Ventas cobradas"
-          value={String(fullyFilteredPaidSales.length)}
-          sub={
-            kpiData.returnsTotal > 0 ? `${kpiData.returnsTotal} piezas cambiadas` : "en el periodo"
-          }
         />
         <Metric
           label="Ticket promedio"
