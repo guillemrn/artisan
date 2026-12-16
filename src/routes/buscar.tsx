@@ -66,7 +66,7 @@ function Buscar() {
       <div className="flex items-center gap-3">
         <Search className="h-6 w-6 text-primary shrink-0" />
         <div>
-          <h1 className="text-[22px] font-bold text-text-primary">Búsqueda Global</h1>
+          <h1 className="text-[22px] font-bold text-text-primary">Buscar</h1>
           <p className="text-[13px] text-text-muted">
             Encuentra ventas, clientes o productos al instante.
           </p>
@@ -179,7 +179,7 @@ function Buscar() {
                   <div className="flex-1 min-w-0">
                     <p className="truncate text-[14px] font-semibold">{p.name}</p>
                     <p className="text-[12px] text-text-muted">
-                      {tracksStock(p) ? `Stock: ${p.stock}` : "Venta libre"}
+                      {tracksStock(p) ? `Quedan ${p.stock}` : "Venta libre"}
                     </p>
                   </div>
                   <span className="text-[14px] font-bold shrink-0">{formatMXN(p.publicPrice)}</span>

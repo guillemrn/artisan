@@ -656,9 +656,7 @@ function Home() {
 
   // Primer uso: sin ventas todavía, guía hacia la primera venta en lugar de mostrar todo en $0.
   if (sales.length === 0) {
-    return (
-      <FirstRun firstName={firstName} dateLabel={dateLabel} />
-    );
+    return <FirstRun firstName={firstName} dateLabel={dateLabel} />;
   }
 
   return (
@@ -713,7 +711,8 @@ function Home() {
                 className="inline-flex h-11 w-full min-w-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-[14px] font-semibold text-text-primary transition hover:border-text-primary hover:bg-surface-2 sm:w-auto sm:px-4"
               >
                 <PackageIcon className="h-4 w-4 shrink-0" />
-                <span className="truncate">Agregar inventario</span>
+                <span className="truncate sm:hidden">Inventario</span>
+                <span className="hidden truncate sm:inline">Agregar inventario</span>
               </button>
             )}
           </div>

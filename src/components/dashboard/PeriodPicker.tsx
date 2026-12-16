@@ -105,9 +105,17 @@ export function PeriodPicker({
           className={clsx(chip(value === "Rango"), "border-l border-border")}
         >
           <CalendarBlankIcon className="h-4 w-4" weight={value === "Rango" ? "bold" : "regular"} />
-          {value === "Rango" && range ? formatRange(range) : "Rango"}
+          {value === "Rango" && range ? (
+            formatRange(range)
+          ) : (
+            // En celular solo el ícono, para que el selector quepa completo sin desplazarse.
+            <span className="sr-only sm:not-sr-only">Rango</span>
+          )}
           <CaretDownIcon
-            className={clsx("h-3.5 w-3.5 transition-transform", open && "rotate-180")}
+            className={clsx(
+              "hidden h-3.5 w-3.5 transition-transform sm:block",
+              open && "rotate-180",
+            )}
           />
         </button>
       </div>

@@ -25,7 +25,8 @@ function Actividad() {
       type: "SALE_REGISTERED",
       title: `Venta a ${s.clientName}`,
       clientName: s.clientName,
-      description: `${s.items.reduce((acc, item) => acc + item.qty, 0)} paquetes · ${formatMXN(s.total)}`,
+      // Productos distintos no se suman como si fueran lo mismo: se listan por nombre.
+      description: `${s.items.map((item) => `${item.productName} ×${item.qty}`).join(" · ")} · ${formatMXN(s.total)}`,
       status: s.status,
       timestamp: new Date(s.createdAt),
       saleId: s.id,
@@ -66,7 +67,7 @@ function Actividad() {
         </button>
         <div>
           <h1 className="text-[20px] font-bold leading-tight text-text-primary">
-            Actividad Reciente
+            Actividad reciente
           </h1>
           <p className="text-[13px] text-text-muted">Historial de eventos y movimientos</p>
         </div>
