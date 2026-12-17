@@ -553,9 +553,9 @@ function LandingPage() {
       {/* Cierre + pie */}
       <footer ref={finalRef} className="bg-text-primary text-primary-foreground">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid gap-10 border-b border-white/15 py-16 sm:py-20 lg:grid-cols-[2.2fr_1fr_1fr]">
-            <div className="flex flex-col items-start gap-6">
-              <h2 className="font-display text-[44px] font-black leading-[0.92] tracking-[-0.035em] sm:text-[64px]">
+          <div className="grid gap-10 border-b border-white/15 py-16 sm:py-20 sm:grid-cols-3 lg:grid-cols-[2.2fr_1fr_1fr_1fr]">
+            <div className="flex flex-col items-start gap-6 sm:col-span-3 lg:col-span-1">
+              <h2 className="font-display text-[44px] font-black leading-[0.92] tracking-[-0.035em] sm:text-[64px] lg:text-[52px]">
                 Tu primera venta,
                 <br />
                 <span className="text-cta">en un minuto.</span>
@@ -583,6 +583,9 @@ function LandingPage() {
                   Pruébalo sin registrarte
                 </button>
               )}
+            </FooterColumn>
+            <FooterColumn title="Ayuda">
+              <a href="mailto:hola@guillermoml.com">hola@guillermoml.com</a>
             </FooterColumn>
             <FooterColumn title="Legal">
               <Link to="/privacidad">Privacidad</Link>
