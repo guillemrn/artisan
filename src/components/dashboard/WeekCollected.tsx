@@ -25,7 +25,7 @@ export function WeekCollected({
   const rangeLabel = todayLabel === "lunes" ? "el lunes pasado" : `lunes a ${todayLabel} pasados`;
 
   return (
-    <section className="flex flex-col gap-3 border-t-2 border-text-primary pt-4">
+    <section className="flex flex-col gap-4 border-t-2 border-text-primary pt-5">
       <SectionHeader
         title="Cobrado esta semana"
         subtitle="Contra los mismos días de la semana pasada"

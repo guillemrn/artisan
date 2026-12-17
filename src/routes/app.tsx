@@ -1,14 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState, useMemo, useEffect } from "react";
 import {
-  ArrowRightIcon,
   CalendarBlankIcon,
   CaretDownIcon,
   CheckCircleIcon,
   CircleNotchIcon,
   DownloadSimpleIcon,
   InfoIcon,
-  MagnifyingGlassIcon,
   PackageIcon,
   PlusIcon,
   ReceiptIcon,
@@ -51,20 +49,11 @@ import { useSaleDrawer } from "@/components/sales/SaleDrawer";
 import { ReturnsByClient, type ClientReturns } from "@/components/dashboard/ReturnsByClient";
 import { WeekCollected } from "@/components/dashboard/WeekCollected";
 import { FirstRun } from "@/components/dashboard/FirstRun";
-import { SalesTable } from "@/components/sales/SalesTable";
+import { TopMovers } from "@/components/dashboard/TopMovers";
+import { RecentSales } from "@/components/dashboard/RecentSales";
 import { PeriodPicker, type PeriodKey } from "@/components/dashboard/PeriodPicker";
 import { formatRange, isInRange, type DateRange } from "@/lib/date-range";
 import { toast } from "sonner";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RechartsTooltip,
-  Cell,
-} from "recharts";
 
 import {
   exportSalesCSV,
@@ -137,8 +126,6 @@ function Home() {
   const [productFilter, setProductFilter] = useState<string>("Todos");
   const [clientFilter, setClientFilter] = useState<string>("Todos");
 
-  const [historySearch, setHistorySearch] = useState("");
-  const [historyStatus, setHistoryStatus] = useState<"Todos" | "Entregado" | "Pendiente">("Todos");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [openId, setOpenId] = useState<string | null>(null);
@@ -339,18 +326,11 @@ function Home() {
         (sale) =>
           productFilter === "Todos" || sale.items.some((item) => item.productId === productFilter),
       )
-      .filter((sale) => {
-        const search = historySearch.toLowerCase();
-        const matchesSearch =
-          sale.clientName.toLowerCase().includes(search) || sale.id.toLowerCase().includes(search);
-        const matchesStatus = historyStatus === "Todos" || sale.status === historyStatus;
-        return matchesSearch && matchesStatus;
-      })
       .sort(
         (a, b) =>
           new Date(getSaleDashboardDate(b)).getTime() - new Date(getSaleDashboardDate(a)).getTime(),
       );
-  }, [sales, timeFilter, dateRange, clientFilter, productFilter, historySearch, historyStatus]);
+  }, [sales, timeFilter, dateRange, clientFilter, productFilter]);
 
   // --- KPIs Calculations ---
   const kpiData = useMemo(() => {
@@ -513,24 +493,20 @@ function Home() {
     }));
   }, [fullyFilteredPaidSales, productFilter]);
 
-  const productChartData = useMemo(() => {
-    return productPerformance
-      .filter((product) => product.qtySold > 0)
-      .sort((a, b) => b.qtySold - a.qtySold)
-      .map((product) => ({
-        name: product.name,
-        paquetes: product.qtySold,
-        venta: product.salesAmount,
-      }));
-  }, [productPerformance]);
+  const productMovers = useMemo(
+    () =>
+      productPerformance
+        .filter((product) => product.qtySold > 0)
+        .sort((a, b) => b.qtySold - a.qtySold)
+        .map((product) => ({ name: product.name, value: product.qtySold })),
+    [productPerformance],
+  );
 
-  const clientChartData = useMemo(() => {
-    return clientMovement.slice(0, 5).map((client) => ({
-      name: client.name,
-      paquetes: client.packages,
-      venta: client.total,
-    }));
-  }, [clientMovement]);
+  // Clientes por dinero: sumar piezas de productos distintos no dice nada.
+  const clientMovers = useMemo(
+    () => clientMovement.map((client) => ({ name: client.name, value: client.total })),
+    [clientMovement],
+  );
 
   // Widget: cobrado esta semana (lunes a domingo), contra los mismos días de la semana pasada.
   const weekCollected = useMemo(() => {
@@ -593,9 +569,18 @@ function Home() {
     });
     return Object.values(map)
       .filter((row) => row.mermaCost > 0)
-      .sort((a, b) => b.mermaCost / (b.soldAmount || 1) - a.mermaCost / (a.soldAmount || 1))
+      // Primero las tiendas con venta (porcentaje real); las de "solo cambios" al final.
+      .sort((a, b) => {
+        if (!a.soldAmount !== !b.soldAmount) return a.soldAmount ? -1 : 1;
+        return b.mermaCost / (b.soldAmount || 1) - a.mermaCost / (a.soldAmount || 1);
+      })
       .slice(0, 4);
   }, [fullyFilteredSales, productFilter]);
+
+  const hasMerma = kpiData.mermaCostTotal > 0;
+  const headlineAmount = hasMerma ? kpiData.profitTotal - kpiData.mermaCostTotal : kpiData.profitTotal;
+  const headlineMargin =
+    kpiData.salesTotal > 0 ? Math.round((headlineAmount / kpiData.salesTotal) * 100) : 0;
 
   const periodTitle = {
     Hoy: "Tu negocio, hoy",
@@ -689,21 +674,32 @@ function Home() {
         className="flex flex-col border-t-2 border-text-primary lg:flex-row"
       >
         <div className="flex flex-col gap-2.5 py-5 lg:flex-[5] lg:py-6 lg:pr-10">
+          {/* Con merma, el número grande es lo que de verdad queda; la ganancia bruta pasa a apoyo. */}
           <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-text-primary">
-            Ganancia bruta
+            {hasMerma ? "Te queda" : "Ganancia bruta"}
           </p>
           <div className="flex flex-wrap items-baseline gap-3">
             <span className="font-display text-[56px] font-black leading-[0.95] tracking-[-0.03em] tabular-nums text-text-primary md:text-[72px]">
-              {formatMXN(kpiData.profitTotal)}
+              {formatMXN(headlineAmount)}
             </span>
             {kpiData.salesTotal > 0 && (
               <span className="rounded-sm bg-cta px-2 py-0.5 font-display text-[18px] font-bold tabular-nums text-cta-foreground md:text-[22px]">
-                {kpiData.margin}%
+                {headlineMargin}%
               </span>
             )}
           </div>
           <p className="max-w-[400px] text-[14px] leading-relaxed text-text-muted md:text-[15px]">
-            Ingresos cobrados menos el costo de lo vendido.{" "}
+            {hasMerma ? (
+              <>
+                Ganancia bruta de{" "}
+                <strong className="font-semibold text-text-primary">
+                  {formatMXN(kpiData.profitTotal)}
+                </strong>{" "}
+                menos {formatMXN(kpiData.mermaCostTotal)} de merma.{" "}
+              </>
+            ) : (
+              "Ingresos cobrados menos el costo de lo vendido. "
+            )}
             <strong className="font-semibold text-text-primary">
               No incluye gastos del negocio
             </strong>{" "}
@@ -782,156 +778,27 @@ function Home() {
       </section>
 
       {/*
-        Orden por dispositivo: en el celular se actúa (ventas recientes con Cobrar antes que
-        las gráficas); en escritorio se analiza (gráficas antes y la tabla al final).
+        Dos columnas parejas en escritorio. En el celular primero lo accionable:
+        cobrado de la semana y ventas recientes, luego el análisis.
       */}
-      <div className="flex flex-col gap-10">
-        {/* Widgets */}
-        <section aria-label="Widgets" className="order-1 grid gap-x-10 gap-y-8 pt-2 lg:grid-cols-2">
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+        <div className="order-1">
           <WeekCollected
             days={weekCollected.days}
             total={weekCollected.total}
             lastWeekSameDays={weekCollected.lastWeekSameDays}
             todayLabel={weekCollected.todayLabel}
           />
-          <ReturnsByClient rows={returnsByClient} />
-        </section>
-
-        {/* Recientes/Historial list */}
-        <div className="order-2 space-y-3 lg:order-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-[17px] font-bold text-text-primary">
-                Ventas recientes
-              </h2>
-              <p className="text-[13px] text-text-muted">Las últimas 5 con los filtros actuales</p>
-            </div>
-            {/* Filters for Sales History */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 sm:flex-initial min-w-[155px]">
-                <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-muted" />
-                <input
-                  type="text"
-                  value={historySearch}
-                  onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Buscar cliente…"
-                  className="h-10 w-full rounded-md border border-border bg-surface pl-8 pr-2.5 text-[14px] outline-none focus:border-text-primary"
-                />
-              </div>
-              <select
-                value={historyStatus}
-                onChange={(e) => setHistoryStatus(e.target.value as any)}
-                className="h-10 rounded-md border border-border bg-surface px-2 text-[14px] font-semibold outline-none focus:border-text-primary"
-              >
-                <option value="Todos">Todos los estados</option>
-                <option value="Entregado">Cobradas</option>
-                <option value="Pendiente">Pendientes de cobro</option>
-              </select>
-            </div>
-          </div>
-
-          <>
-            <SalesTable
-              sales={historyFilteredSales.slice(0, 5)}
-              onCobrar={handleOpenCobrarModal}
-              caption="Ventas recientes"
-            />
-            {historyFilteredSales.length > 5 && (
-              <Link
-                to="/ventas"
-                className="mt-1 inline-flex items-center gap-1.5 text-[14px] font-semibold text-accent-text hover:underline"
-              >
-                Ver todas las ventas ({historyFilteredSales.length})
-                <ArrowRightIcon className="h-4 w-4" />
-              </Link>
-            )}
-          </>
         </div>
-
-        <section
-          aria-label="Más detalle"
-          className="order-3 grid gap-x-8 gap-y-6 md:grid-cols-2 lg:order-2"
-        >
-          <ChartPanel
-            title="Unidades por producto"
-            subtitle="El más vendido, en naranja"
-            empty={productChartData.length === 0}
-          >
-            <BarChart
-              layout="vertical"
-              data={productChartData}
-              margin={{ left: 4, right: 8, top: 0, bottom: 0 }}
-            >
-              <CartesianGrid horizontal={false} stroke="#EDEFF2" />
-              <XAxis
-                type="number"
-                tickLine={false}
-                axisLine={false}
-                tick={CHART_TICK}
-                allowDecimals={false}
-              />
-              <YAxis
-                dataKey="name"
-                type="category"
-                tickLine={false}
-                axisLine={false}
-                width={108}
-                tick={CHART_TICK}
-                tickFormatter={(value) => (value.length > 16 ? `${value.slice(0, 14)}…` : value)}
-              />
-              <RechartsTooltip
-                cursor={{ fill: "#F5F6F8" }}
-                contentStyle={CHART_TOOLTIP}
-                formatter={(value, name) =>
-                  name === "venta" ? formatMXNc(Number(value)) : `${value} unidades`
-                }
-              />
-              <Bar dataKey="paquetes" radius={[0, 2, 2, 0]} maxBarSize={22}>
-                {productChartData.map((_entry, index) => (
-                  <Cell key={`product-cell-${index}`} fill={index === 0 ? "#FF4F00" : "#111111"} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ChartPanel>
-
-          <ChartPanel
-            title="Clientes con más movimiento"
-            subtitle="Unidades entregadas · top 5"
-            empty={clientChartData.length === 0}
-          >
-            <BarChart
-              layout="vertical"
-              data={clientChartData}
-              margin={{ left: 4, right: 8, top: 0, bottom: 0 }}
-            >
-              <CartesianGrid horizontal={false} stroke="#EDEFF2" />
-              <XAxis
-                type="number"
-                tickLine={false}
-                axisLine={false}
-                tick={CHART_TICK}
-                allowDecimals={false}
-              />
-              <YAxis
-                dataKey="name"
-                type="category"
-                tickLine={false}
-                axisLine={false}
-                width={108}
-                tick={CHART_TICK}
-                tickFormatter={(value) => (value.length > 16 ? `${value.slice(0, 14)}…` : value)}
-              />
-              <RechartsTooltip
-                cursor={{ fill: "#F5F6F8" }}
-                contentStyle={CHART_TOOLTIP}
-                formatter={(value, name) =>
-                  name === "venta" ? formatMXNc(Number(value)) : `${value} unidades`
-                }
-              />
-              <Bar dataKey="paquetes" fill="#111111" radius={[0, 2, 2, 0]} maxBarSize={22} />
-            </BarChart>
-          </ChartPanel>
-        </section>
+        <div className="order-3 lg:order-2">
+          <ReturnsByClient rows={returnsByClient} />
+        </div>
+        <div className="order-4 lg:order-3">
+          <TopMovers products={productMovers} clients={clientMovers} />
+        </div>
+        <div className="order-2 lg:order-4">
+          <RecentSales sales={historyFilteredSales.slice(0, 5)} total={historyFilteredSales.length} />
+        </div>
       </div>
 
       {showOnboarding && (
@@ -1081,47 +948,6 @@ function Home() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-const CHART_TICK = { fill: "#646B76", fontSize: 11, fontFamily: "Satoshi, sans-serif" };
-const CHART_TOOLTIP = {
-  border: "1px solid #111111",
-  borderRadius: 6,
-  boxShadow: "none",
-  fontFamily: "Satoshi, sans-serif",
-  fontSize: 12,
-};
-
-function ChartPanel({
-  title,
-  subtitle,
-  empty,
-  children,
-}: {
-  title: string;
-  subtitle: string;
-  empty: boolean;
-  children: React.ReactElement;
-}) {
-  return (
-    <div className="flex h-[240px] flex-col border-t border-text-primary pt-3 md:h-[300px]">
-      <div className="mb-4">
-        <h2 className="font-display text-[17px] font-bold text-text-primary">{title}</h2>
-        <p className="text-[13px] text-text-muted">{subtitle}</p>
-      </div>
-      <div className="min-h-0 flex-1 text-xs">
-        {empty ? (
-          <div className="flex h-full items-center justify-center rounded-lg bg-surface-2 text-[13px] text-text-muted">
-            Sin datos en el periodo
-          </div>
-        ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            {children}
-          </ResponsiveContainer>
-        )}
-      </div>
     </div>
   );
 }
