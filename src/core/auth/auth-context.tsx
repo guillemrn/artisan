@@ -188,7 +188,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateProfile = async (data: Record<string, string | undefined>) => {
     const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
-    if (!HAS_SUPABASE) {
+    // Sin Supabase o en la prueba sin cuenta, solo se guarda en esta pestaña.
+    if (!HAS_SUPABASE || guestDemoRef.current) {
       setUser((current) =>
         current ? { ...current, user_metadata: { ...current.user_metadata, ...clean } } : current,
       );

@@ -51,6 +51,8 @@ import { WeekCollected } from "@/components/dashboard/WeekCollected";
 import { FirstRun } from "@/components/dashboard/FirstRun";
 import { TopMovers } from "@/components/dashboard/TopMovers";
 import { RecentSales } from "@/components/dashboard/RecentSales";
+import { MonthGoal } from "@/components/dashboard/MonthGoal";
+import { parseGoal, suggestGoal } from "@/lib/month-goal";
 import { PeriodPicker, type PeriodKey } from "@/components/dashboard/PeriodPicker";
 import { formatRange, isInRange, type DateRange } from "@/lib/date-range";
 import { toast } from "sonner";
@@ -111,7 +113,7 @@ function isDateInPeriod(
 }
 
 function Home() {
-  const { user } = useAuth();
+  const { user, updateProfile } = useAuth();
 
   const { sales, products, clients, updateProduct, isLoading, loadError } = useArtisan();
   const saleDrawer = useSaleDrawer();
@@ -547,6 +549,38 @@ function Home() {
     };
   }, [sales]);
 
+  // Widget: meta del mes. Siempre el mes en curso, sin importar el periodo de arriba.
+  const monthCollected = useMemo(() => {
+    const now = new Date();
+    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
+    let current = 0;
+    let previous = 0;
+    sales.forEach((sale) => {
+      const paidAt = getSalePaymentDate(sale);
+      if (!paidAt) return;
+      const t = new Date(paidAt).getTime();
+      if (t < lastMonth) return;
+      const revenue = sale.items.reduce(
+        (sum, item) => sum + getSaleItemRevenue(item, sale.payment),
+        0,
+      );
+      if (t >= thisMonth) current += revenue;
+      else previous += revenue;
+    });
+    return { current, previous };
+  }, [sales]);
+  const monthGoal = parseGoal(user?.user_metadata?.monthly_goal);
+  const saveMonthGoal = async (goal: number) => {
+    const { error } = await updateProfile({ monthly_goal: String(goal) });
+    if (error) {
+      toast.error("No pudimos guardar tu meta. Intenta de nuevo.");
+      return false;
+    }
+    toast.success("Meta guardada");
+    return true;
+  };
+
   // Widget: merma por cliente en dinero (respeta periodo, cliente y producto).
   const returnsByClient = useMemo(() => {
     const map: Record<string, ClientReturns> = {};
@@ -781,8 +815,8 @@ function Home() {
       </section>
 
       {/*
-        Dos columnas parejas en escritorio. En el celular primero lo accionable:
-        cobrado de la semana y ventas recientes, luego el análisis.
+        Dos columnas parejas en escritorio y las ventas a todo lo ancho al final.
+        En el celular primero lo accionable: cobrado, meta y ventas; luego el análisis.
       */}
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
         <div className="order-1">
@@ -793,15 +827,24 @@ function Home() {
             todayLabel={weekCollected.todayLabel}
           />
         </div>
-        <div className="order-3 lg:order-2">
+        <div className="order-4 lg:order-2">
           <ReturnsByClient rows={returnsByClient} />
         </div>
-        <div className="order-4 lg:order-3">
+        <div className="order-5 lg:order-3">
           <TopMovers products={productMovers} clients={clientMovers} />
         </div>
         <div className="order-2 lg:order-4">
+          <MonthGoal
+            collected={monthCollected.current}
+            lastMonth={monthCollected.previous}
+            goal={monthGoal}
+            suggested={suggestGoal(monthCollected.previous)}
+            onSave={saveMonthGoal}
+          />
+        </div>
+        <div className="order-3 lg:order-5 lg:col-span-2">
           <RecentSales
-            sales={historyFilteredSales.slice(0, 5)}
+            sales={historyFilteredSales.slice(0, 8)}
             total={historyFilteredSales.length}
           />
         </div>
