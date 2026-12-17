@@ -68,6 +68,7 @@ function Clientes() {
   const { today, hidden } = useMemo(() => {
     const all = insights
       .filter((i) => i.state === "debt" || i.state === "late")
+      .filter((i) => alertVisibility(i, alerts.prefs) !== "off")
       .sort(sortByUrgency);
     return {
       today: all.filter((i) => alertVisibility(i, alerts.prefs) === "show").slice(0, 4),

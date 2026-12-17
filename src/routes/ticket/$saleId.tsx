@@ -15,13 +15,13 @@ import {
   WhatsappLogoIcon,
 } from "@phosphor-icons/react";
 import { toPng } from "html-to-image";
-import { BUSINESS_NAME, formatMXN } from "@/lib/artisan-data";
+import { formatMXN } from "@/lib/artisan-data";
 import { useArtisan } from "@/lib/artisan-store";
 import { DataLoadError, DataLoadSkeleton } from "@/components/artisan/DataLoadState";
-import { useAuth } from "@/core/auth/auth-context";
 import { buttonClass } from "@/components/ui/button-styles";
 import { useCountUp } from "@/lib/use-count-up";
 import { TicketCard } from "@/components/sales/TicketCard";
+import { useTicketBranding } from "@/lib/use-ticket-branding";
 import { savedMoment, shortFolio, ticketMessage, type SavedMoment } from "@/lib/ticket-format";
 
 export const Route = createFileRoute("/ticket/$saleId")({
@@ -35,12 +35,15 @@ function Ticket() {
   const { saleId } = Route.useParams();
   const { getSale, resetDraft, isLoading, loadError, lastSaleId, sales, allProducts } =
     useArtisan();
-  const { user } = useAuth();
   const navigate = useNavigate();
   const sale = getSale(saleId);
   const justSaved = lastSaleId === saleId;
-  const businessName = user?.user_metadata?.business_name || BUSINESS_NAME;
-  const businessLine: string | undefined = user?.user_metadata?.business_type || undefined;
+  const {
+    businessName,
+    businessLine,
+    phone: businessPhone,
+    footer: ticketFooter,
+  } = useTicketBranding();
 
   const ticketRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<"share" | "download" | null>(null);
@@ -210,6 +213,8 @@ function Ticket() {
             sale={sale}
             businessName={businessName}
             businessLine={businessLine}
+            phone={businessPhone}
+            footer={ticketFooter}
             className={justSaved ? "animate-in fade-in slide-in-from-bottom-3 duration-500" : ""}
           />
         </div>

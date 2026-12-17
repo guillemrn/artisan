@@ -21,8 +21,20 @@ const STAMP: Record<TicketState, { label: string; className: string }> = {
  */
 export const TicketCard = forwardRef<
   HTMLDivElement,
-  { sale: Sale; businessName: string; businessLine?: string; className?: string }
->(function TicketCard({ sale, businessName, businessLine, className }, ref) {
+  {
+    sale: Sale;
+    businessName: string;
+    businessLine?: string;
+    /** WhatsApp del negocio, para que el cliente vuelva a pedir. */
+    phone?: string;
+    /** Mensaje al final del ticket. */
+    footer?: string;
+    className?: string;
+  }
+>(function TicketCard(
+  { sale, businessName, businessLine, phone, footer = "¡Gracias por tu compra!", className },
+  ref,
+) {
   const state = ticketState(sale);
   const stamp = STAMP[state];
   const owes = state === "pending" || state === "consignment";
@@ -38,7 +50,11 @@ export const TicketCard = forwardRef<
         <p className="text-[26px] font-black leading-none tracking-[-0.02em] [overflow-wrap:anywhere]">
           {businessName}
         </p>
-        {businessLine ? <p className="mt-1 text-[13px] text-text-muted">{businessLine}</p> : null}
+        {businessLine || phone ? (
+          <p className="mt-1 text-[13px] text-text-muted">
+            {[businessLine, phone && `WhatsApp ${phone}`].filter(Boolean).join(" · ")}
+          </p>
+        ) : null}
 
         <dl className="mt-5 grid grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] gap-x-3 gap-y-2.5 text-[13px]">
           <div>
@@ -51,7 +67,9 @@ export const TicketCard = forwardRef<
             <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-text-muted">
               Fecha
             </dt>
-            <dd className="mt-0.5 whitespace-nowrap font-bold">{formatTicketDate(sale.createdAt)}</dd>
+            <dd className="mt-0.5 whitespace-nowrap font-bold">
+              {formatTicketDate(sale.createdAt)}
+            </dd>
           </div>
           {!walkIn && (
             <div className="col-span-2">
@@ -107,7 +125,7 @@ export const TicketCard = forwardRef<
         </div>
 
         <div className="mt-5 flex items-center justify-between gap-3">
-          <p className="text-[14px] font-semibold">¡Gracias por tu compra!</p>
+          <p className="min-w-0 text-[14px] font-semibold [overflow-wrap:anywhere]">{footer}</p>
           <span
             className={`shrink-0 -rotate-[8deg] whitespace-nowrap rounded-sm border-[3px] px-2.5 py-1 text-[16px] font-black uppercase tracking-[0.06em] ${stamp.className}`}
           >

@@ -135,7 +135,12 @@ export const HIGH_RETURN_PCT = 25;
  * - dismissed: oculto hasta que cambie algo (nueva venta, otra deuda).
  * - muted: nunca avisar de ese cliente.
  */
-export type AlertPrefs = { dismissed: Record<string, string>; muted: string[] };
+export type AlertPrefs = {
+  dismissed: Record<string, string>;
+  muted: string[];
+  /** Tipos de aviso apagados en Ajustes. */
+  off: { debt?: boolean; late?: boolean };
+};
 
 export function parseAlertPrefs(raw: unknown): AlertPrefs {
   try {
@@ -145,12 +150,13 @@ export function parseAlertPrefs(raw: unknown): AlertPrefs {
       return {
         dismissed: o.dismissed && typeof o.dismissed === "object" ? o.dismissed : {},
         muted: Array.isArray(o.muted) ? o.muted.filter((x) => typeof x === "string") : [],
+        off: o.off && typeof o.off === "object" ? { debt: !!o.off.debt, late: !!o.off.late } : {},
       };
     }
   } catch {
     // dato dañado: empezamos sin preferencias
   }
-  return { dismissed: {}, muted: [] };
+  return { dismissed: {}, muted: [], off: {} };
 }
 
 /** Identifica la situación actual: si cambia, el aviso vuelve a salir. */
@@ -160,9 +166,11 @@ export function alertKey(i: ClientInsight) {
   return "";
 }
 
-export type AlertVisibility = "show" | "dismissed" | "muted";
+export type AlertVisibility = "show" | "dismissed" | "muted" | "off";
 
 export function alertVisibility(i: ClientInsight, prefs: AlertPrefs): AlertVisibility {
+  if ((i.state === "debt" && prefs.off.debt) || (i.state === "late" && prefs.off.late))
+    return "off";
   if (prefs.muted.includes(i.client.id)) return "muted";
   return prefs.dismissed[i.client.id] === alertKey(i) ? "dismissed" : "show";
 }

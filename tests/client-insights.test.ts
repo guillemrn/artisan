@@ -89,5 +89,6 @@ test("avisos ocultos vuelven cuando cambia la situación", async () => {
   const [j] = clientInsights([client("cafe")], [...sales, sale("cafe", d(11, 3))], now);
   assert.equal(alertVisibility(j, prefs), "show");
   assert.equal(alertVisibility(i, parseAlertPrefs({ dismissed: {}, muted: ["cafe"] })), "muted");
-  assert.deepEqual(parseAlertPrefs("no es json"), { dismissed: {}, muted: [] });
+  assert.deepEqual(parseAlertPrefs("no es json"), { dismissed: {}, muted: [], off: {} });
+  assert.equal(alertVisibility(i, parseAlertPrefs({ off: { late: true } })), "off");
 });

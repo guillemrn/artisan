@@ -24,9 +24,9 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button-styles";
 import { CobrarSheet } from "@/components/sales/CobrarSheet";
 import { TicketCard } from "@/components/sales/TicketCard";
-import { BUSINESS_NAME, formatMXNc, type Sale } from "@/lib/artisan-data";
+import { useTicketBranding } from "@/lib/use-ticket-branding";
+import { formatMXNc, type Sale } from "@/lib/artisan-data";
 import { useArtisan } from "@/lib/artisan-store";
-import { useAuth } from "@/core/auth/auth-context";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useTicketActions } from "@/lib/use-ticket-actions";
 import { isCollectable, saleDates, saleStatus } from "@/lib/sale-display";
@@ -117,13 +117,16 @@ function SaleDrawer({
   onClose: () => void;
 }) {
   const { getSale } = useArtisan();
-  const { user } = useAuth();
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const [cobrarSale, setCobrarSale] = useState<Sale | null>(null);
 
   const sale = getSale(activeId);
-  const businessName = user?.user_metadata?.business_name || BUSINESS_NAME;
-  const businessLine: string | undefined = user?.user_metadata?.business_type || undefined;
+  const {
+    businessName,
+    businessLine,
+    phone: businessPhone,
+    footer: ticketFooter,
+  } = useTicketBranding();
   const actions = useTicketActions(sale, businessName);
 
   const index = ids.indexOf(activeId);
@@ -234,46 +237,48 @@ function SaleDrawer({
 
             {/* Al cambiar de nota, el contenido entra con un fundido corto. */}
             <div key={sale.id} className="drawer-swap flex min-h-0 flex-1 flex-col">
-            {/* Resumen */}
-            <dl className="grid grid-cols-3 border-b border-border px-5 py-3 md:px-6">
-              <div>
-                <dt className="text-[12px] text-text-muted">Total</dt>
-                <dd className="font-display text-[18px] font-bold tabular-nums">
-                  {formatMXNc(sale.total)}
-                </dd>
-              </div>
-              <div className="border-l border-border pl-3">
-                <dt className="text-[12px] text-text-muted">Te dejó</dt>
-                <dd
-                  className={clsx(
-                    "font-display text-[18px] font-bold tabular-nums",
-                    sale.profit < 0 ? "text-danger" : "text-accent-text",
-                  )}
-                >
-                  {formatMXNc(sale.profit)}
-                </dd>
-              </div>
-              <div className="border-l border-border pl-3">
-                <dt className="text-[12px] text-text-muted">Estado</dt>
-                <dd className="pt-1">
-                  <Badge tone={status.tone}>{status.label}</Badge>
-                </dd>
-              </div>
-            </dl>
+              {/* Resumen */}
+              <dl className="grid grid-cols-3 border-b border-border px-5 py-3 md:px-6">
+                <div>
+                  <dt className="text-[12px] text-text-muted">Total</dt>
+                  <dd className="font-display text-[18px] font-bold tabular-nums">
+                    {formatMXNc(sale.total)}
+                  </dd>
+                </div>
+                <div className="border-l border-border pl-3">
+                  <dt className="text-[12px] text-text-muted">Te dejó</dt>
+                  <dd
+                    className={clsx(
+                      "font-display text-[18px] font-bold tabular-nums",
+                      sale.profit < 0 ? "text-danger" : "text-accent-text",
+                    )}
+                  >
+                    {formatMXNc(sale.profit)}
+                  </dd>
+                </div>
+                <div className="border-l border-border pl-3">
+                  <dt className="text-[12px] text-text-muted">Estado</dt>
+                  <dd className="pt-1">
+                    <Badge tone={status.tone}>{status.label}</Badge>
+                  </dd>
+                </div>
+              </dl>
 
-            {/* Ticket */}
-            <div className="min-h-0 flex-1 overflow-y-auto bg-surface-2 px-5 py-5 md:px-6">
-              <p className="mb-3 text-[12px] font-semibold uppercase tracking-[0.08em]">
-                Así lo ve tu cliente
-              </p>
-              <TicketCard
-                ref={actions.ref}
-                sale={sale}
-                businessName={businessName}
-                businessLine={businessLine}
-                className="mx-auto"
-              />
-            </div>
+              {/* Ticket */}
+              <div className="min-h-0 flex-1 overflow-y-auto bg-surface-2 px-5 py-5 md:px-6">
+                <p className="mb-3 text-[12px] font-semibold uppercase tracking-[0.08em]">
+                  Así lo ve tu cliente
+                </p>
+                <TicketCard
+                  ref={actions.ref}
+                  sale={sale}
+                  businessName={businessName}
+                  businessLine={businessLine}
+                  phone={businessPhone}
+                  footer={ticketFooter}
+                  className="mx-auto"
+                />
+              </div>
             </div>
 
             {/* Acciones */}

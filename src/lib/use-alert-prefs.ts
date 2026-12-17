@@ -42,9 +42,15 @@ export function useAlertPrefs() {
       const dismissed = { ...prefs.dismissed };
       delete dismissed[clientId];
       return save(
-        { dismissed, muted: prefs.muted.filter((id) => id !== clientId) },
+        { ...prefs, dismissed, muted: prefs.muted.filter((id) => id !== clientId) },
         "Te volveremos a avisar de este cliente",
       );
     },
+    /** Enciende o apaga un tipo de aviso para todos los clientes. */
+    setKind: (kind: "debt" | "late", on: boolean) =>
+      save(
+        { ...prefs, off: { ...prefs.off, [kind]: !on } },
+        on ? "Aviso encendido" : "Aviso apagado",
+      ),
   };
 }
