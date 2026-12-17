@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Page } from "@/components/ui/page";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   Activity,
@@ -290,7 +291,7 @@ function Ajustes() {
   )}&body=${encodeURIComponent(bugDesc.trim())}`;
 
   return (
-    <div className="page-shell mx-auto max-w-5xl pb-10 md:px-0 md:pt-8">
+    <Page width="form">
       <header>
         <h1 className="font-display text-[30px] font-bold leading-tight text-text-primary">
           Ajustes
@@ -742,7 +743,7 @@ function Ajustes() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }
 

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Page } from "@/components/ui/page";
 import { useEffect, useRef, useState } from "react";
 import {
   CaretLeftIcon,
@@ -31,7 +32,8 @@ type Feedback = "shared" | "downloaded" | "copied" | null;
 
 function Ticket() {
   const { saleId } = Route.useParams();
-  const { getSale, resetDraft, isLoading, loadError, lastSaleId, sales, allProducts } = useArtisan();
+  const { getSale, resetDraft, isLoading, loadError, lastSaleId, sales, allProducts } =
+    useArtisan();
   const { user } = useAuth();
   const navigate = useNavigate();
   const sale = getSale(saleId);
@@ -57,14 +59,16 @@ function Ticket() {
 
   if (!sale) {
     return (
-      <div className="page-shell mx-auto max-w-3xl py-16 text-center">
+      <Page className="mx-auto max-w-3xl py-16 text-center">
         <ReceiptIcon weight="bold" className="mx-auto h-8 w-8 text-text-muted" />
         <h1 className="mt-4 text-[20px] font-black">No encontramos este ticket</h1>
-        <p className="mt-2 text-[14px] text-text-secondary">Es posible que la venta ya no exista.</p>
+        <p className="mt-2 text-[14px] text-text-secondary">
+          Es posible que la venta ya no exista.
+        </p>
         <Link to="/app" className={buttonClass({ variant: "primary", className: "mt-5" })}>
           Volver al inicio
         </Link>
-      </div>
+      </Page>
     );
   }
 
@@ -156,7 +160,7 @@ function Ticket() {
   );
 
   return (
-    <div className="page-shell mx-auto max-w-[1100px] md:px-0 md:pt-6">
+    <Page>
       <header className="flex items-center gap-2">
         <Link
           to="/ventas"
@@ -200,7 +204,6 @@ function Ticket() {
         </div>
       </header>
 
-
       <div className="mt-5 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex justify-center bg-surface-2 px-3 py-6 sm:py-9">
           <TicketCard
@@ -228,7 +231,9 @@ function Ticket() {
                       {m.label === "Esta venta te dejó" ? "Te dejó" : m.label} {formatMXN(m.amount)}
                     </p>
                     <p className="mt-1 text-[14px] text-text-muted">
-                      {m.missingCost && m.label === "Esta venta te dejó" ? "de lo que tiene costo" : "de ganancia bruta"}
+                      {m.missingCost && m.label === "Esta venta te dejó"
+                        ? "de lo que tiene costo"
+                        : "de ganancia bruta"}
                     </p>
                   </>
                 );
@@ -258,7 +263,12 @@ function Ticket() {
           <button
             type="button"
             onClick={anotherSale}
-            className={buttonClass({ variant: "primary", size: "lg", block: true, className: "mt-8" })}
+            className={buttonClass({
+              variant: "primary",
+              size: "lg",
+              block: true,
+              className: "mt-8",
+            })}
           >
             <PlusIcon weight="bold" className="h-5 w-5" />
             Otra venta
@@ -304,7 +314,7 @@ function Ticket() {
         </div>
       </div>
       <div className="h-48 lg:h-10" />
-    </div>
+    </Page>
   );
 }
 
@@ -314,7 +324,10 @@ function SavedBanner({ moment }: { moment: SavedMoment }) {
   return (
     <div>
       <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-text-muted">
-        <span className="h-2.5 w-2.5 bg-cta animate-in fade-in slide-in-from-top-4 duration-500" aria-hidden="true" />
+        <span
+          className="h-2.5 w-2.5 bg-cta animate-in fade-in slide-in-from-top-4 duration-500"
+          aria-hidden="true"
+        />
         {moment.eyebrow}
       </p>
       <p className="mt-1.5 text-[34px] font-black leading-none tracking-[-0.02em]">
@@ -435,7 +448,9 @@ function CostNudge({ dark }: { dark?: boolean }) {
     >
       <span className="h-2.5 w-2.5 shrink-0 bg-cta" aria-hidden="true" />
       <span className="flex-1">Dime cuánto te cuesta cada producto y te digo cuánto te quedó.</span>
-      <span className={`shrink-0 font-bold ${dark ? "text-cta" : "text-accent-text"}`}>Agregar costo</span>
+      <span className={`shrink-0 font-bold ${dark ? "text-cta" : "text-accent-text"}`}>
+        Agregar costo
+      </span>
     </Link>
   );
 }

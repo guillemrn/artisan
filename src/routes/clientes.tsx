@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Page } from "@/components/ui/page";
 import { useMemo, useState } from "react";
 import { CaretRightIcon, MagnifyingGlassIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
@@ -93,7 +94,7 @@ function Clientes() {
   const resetPage = () => setVisible(PAGE);
 
   return (
-    <div className="page-shell space-y-6 pb-24 md:px-0 md:pt-8">
+    <Page className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-[30px] font-black leading-none tracking-[-0.02em] md:text-[34px]">
@@ -272,7 +273,7 @@ function Clientes() {
         onCreated={() => {}}
       />
       <CobrarSheet sale={saleToCobrar} onClose={() => setSaleToCobrar(null)} />
-    </div>
+    </Page>
   );
 }
 

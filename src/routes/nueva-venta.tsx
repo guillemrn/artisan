@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Page } from "@/components/ui/page";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRightIcon,
@@ -191,7 +192,7 @@ function NuevaVenta() {
   const setPayment = (payment: PaymentMethod) => setDraft((current) => ({ ...current, payment }));
 
   return (
-    <div className="page-shell mx-auto max-w-[1240px] md:px-0 md:pt-6">
+    <Page>
       <FlowHeader
         step={step}
         isDesktop={isDesktop}
@@ -323,7 +324,7 @@ function NuevaVenta() {
         />
       )}
       <div className="h-32 xl:h-8" />
-    </div>
+    </Page>
   );
 }
 

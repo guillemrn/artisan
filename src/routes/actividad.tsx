@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Page } from "@/components/ui/page";
 import { useMemo, useState } from "react";
 import { ArrowLeft, Activity, Receipt, CheckCircle2, Clock, Search } from "lucide-react";
 import { formatMXN } from "@/lib/artisan-data";
@@ -56,7 +57,7 @@ function Actividad() {
   }
 
   return (
-    <div className="page-shell pb-10 md:px-0 md:pt-8">
+    <Page>
       {/* HEADER WITH BACK BUTTON */}
       <div className="flex items-center gap-3 mb-6">
         <button
@@ -155,6 +156,6 @@ function Actividad() {
           </ul>
         )}
       </div>
-    </div>
+    </Page>
   );
 }

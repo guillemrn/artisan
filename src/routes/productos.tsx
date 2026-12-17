@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Page } from "@/components/ui/page";
 import { useEffect, useMemo, useState } from "react";
 import {
   CaretRightIcon,
@@ -58,7 +59,7 @@ function Productos() {
   if (isLoading) return <DataLoadSkeleton variant="list" title="Cargando productos" />;
 
   return (
-    <div className="page-shell mx-auto max-w-[960px] md:px-0 md:pt-6">
+    <Page>
       <header className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-black tracking-[-0.02em]">Productos</h1>
@@ -156,7 +157,7 @@ function Productos() {
         <ProductCreationFlow onClose={() => setShowAddForm(false)} onCreate={addProduct} />
       )}
       <div className="h-28 md:h-8" />
-    </div>
+    </Page>
   );
 }
 

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Page } from "@/components/ui/page";
 import { useMemo, useState } from "react";
 import {
   ArrowsLeftRightIcon,
@@ -41,10 +42,30 @@ const DAYS_PER_PAGE = 14;
 
 const FILTERS: { key: FeedFilter; label: string; empty: string; within: string }[] = [
   { key: "todas", label: "Todas", empty: "", within: "" },
-  { key: "por-cobrar", label: "Por cobrar", empty: "No te deben nada. Todas tus notas están cobradas.", within: "entre tus notas por cobrar" },
-  { key: "con-cambio", label: "Con cambio", empty: "No te regresaron piezas", within: "entre las ventas con cambio" },
-  { key: "mostrador", label: "Mostrador", empty: "No vendiste en mostrador", within: "entre las ventas de mostrador" },
-  { key: "transferencia", label: "Transferencia", empty: "No te pagaron por transferencia", within: "entre los pagos por transferencia" },
+  {
+    key: "por-cobrar",
+    label: "Por cobrar",
+    empty: "No te deben nada. Todas tus notas están cobradas.",
+    within: "entre tus notas por cobrar",
+  },
+  {
+    key: "con-cambio",
+    label: "Con cambio",
+    empty: "No te regresaron piezas",
+    within: "entre las ventas con cambio",
+  },
+  {
+    key: "mostrador",
+    label: "Mostrador",
+    empty: "No vendiste en mostrador",
+    within: "entre las ventas de mostrador",
+  },
+  {
+    key: "transferencia",
+    label: "Transferencia",
+    empty: "No te pagaron por transferencia",
+    within: "entre los pagos por transferencia",
+  },
 ];
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -121,7 +142,8 @@ function VentasPage() {
   }, [inPeriod, allPending]);
 
   const phrase = periodPhrase(period, now);
-  const openSale = (s: Sale) => saleDrawer?.openSale(s.id, orderedIds.includes(s.id) ? orderedIds : [s.id]);
+  const openSale = (s: Sale) =>
+    saleDrawer?.openSale(s.id, orderedIds.includes(s.id) ? orderedIds : [s.id]);
   const pickFilter = (f: FeedFilter) => {
     setFilter((cur) => (cur === f && f !== "todas" ? "todas" : f));
     setDaysShown(DAYS_PER_PAGE);
@@ -139,20 +161,20 @@ function VentasPage() {
 
   if (sales.length === 0) {
     return (
-      <div className="page-shell mx-auto flex max-w-[560px] flex-col items-center gap-3 py-20 text-center md:px-0">
+      <Page className="mx-auto flex max-w-[560px] flex-col items-center gap-3 py-20 text-center">
         <ReceiptIcon className="h-8 w-8 text-text-muted" />
         <h1 className="font-display text-[24px] font-black">Aquí verás cada venta, día por día</h1>
         <p className="text-[15px] text-text-secondary">
           Todavía no registras ninguna. La primera toma menos de un minuto.
         </p>
-      </div>
+      </Page>
     );
   }
 
   const activeFilter = FILTERS.find((f) => f.key === filter)!;
 
   return (
-    <div className="page-shell mx-auto flex max-w-[1040px] flex-col gap-5 md:px-0 md:pt-8">
+    <Page className="flex flex-col gap-5">
       <header>
         <h1 className="font-display text-[28px] font-black leading-tight tracking-[-0.02em] sm:text-[36px]">
           Ventas
@@ -179,7 +201,11 @@ function VentasPage() {
         <SummaryCell
           label="Por cobrar"
           value={formatMXN(pendingTotal)}
-          sub={allPending.length === 0 ? "Todo cobrado" : `${plural(allPending.length, "nota", "notas")} · Ver`}
+          sub={
+            allPending.length === 0
+              ? "Todo cobrado"
+              : `${plural(allPending.length, "nota", "notas")} · Ver`
+          }
           tone={allPending.length === 0 ? "success" : "warning"}
           onClick={allPending.length ? () => pickFilter("por-cobrar") : undefined}
         />
@@ -234,7 +260,11 @@ function VentasPage() {
         </label>
       </div>
 
-      <div role="group" aria-label="Filtrar ventas" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
+      <div
+        role="group"
+        aria-label="Filtrar ventas"
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
+      >
         {FILTERS.map((f) => {
           const on = filter === f.key;
           return (
@@ -251,7 +281,12 @@ function VentasPage() {
               )}
             >
               {f.label}
-              <span className={clsx("font-medium tabular-nums", on ? "text-primary-foreground/70" : "text-text-muted")}>
+              <span
+                className={clsx(
+                  "font-medium tabular-nums",
+                  on ? "text-primary-foreground/70" : "text-text-muted",
+                )}
+              >
                 {counts[f.key]}
               </span>
             </button>
@@ -321,7 +356,9 @@ function VentasPage() {
                         onClick={() => toggleWalkIn(day.key)}
                         className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border-soft py-3 text-left transition hover:bg-surface-2 md:grid-cols-[76px_minmax(0,1fr)_auto_20px] md:gap-4 md:px-3"
                       >
-                        <span className="hidden text-[13px] text-text-muted md:block">Todo el día</span>
+                        <span className="hidden text-[13px] text-text-muted md:block">
+                          Todo el día
+                        </span>
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5 text-[15px] font-bold">
                             <StorefrontIcon className="h-4 w-4 shrink-0" />
@@ -336,7 +373,9 @@ function VentasPage() {
                             {formatMXN(day.walkIn.total)}
                           </span>
                           <span className="text-[12px] font-semibold text-accent-text">
-                            {openWalkIns.has(day.key) ? "Ocultar" : `Ver las ${day.walkIn.sales.length}`}
+                            {openWalkIns.has(day.key)
+                              ? "Ocultar"
+                              : `Ver las ${day.walkIn.sales.length}`}
                           </span>
                         </span>
                         <CaretRightIcon
@@ -374,14 +413,16 @@ function VentasPage() {
           Ver días anteriores
         </button>
       )}
-    </div>
+    </Page>
   );
 }
 
 /** "Pan pita, Chile de cacahuate y 3 más" (por piezas vendidas). */
 function topProducts(list: Sale[]) {
   const byProduct = new Map<string, number>();
-  for (const s of list) for (const i of s.items) byProduct.set(i.productName, (byProduct.get(i.productName) ?? 0) + i.qty);
+  for (const s of list)
+    for (const i of s.items)
+      byProduct.set(i.productName, (byProduct.get(i.productName) ?? 0) + i.qty);
   const names = [...byProduct.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n);
   if (names.length <= 2) return names.join(" y ");
   return `${names.slice(0, 2).join(", ")} y ${names.length - 2} más`;
@@ -436,7 +477,9 @@ function SaleRow({
             )}
           </span>
         </span>
-        <span className="hidden md:block">{badge && <Badge tone={badge.tone}>{badge.label}</Badge>}</span>
+        <span className="hidden md:block">
+          {badge && <Badge tone={badge.tone}>{badge.label}</Badge>}
+        </span>
         <span className="text-right">
           <span className="block text-[16px] font-extrabold tabular-nums">
             {formatMXN(saleAmount(sale))}
@@ -465,7 +508,11 @@ function SummaryCell({
   onClick?: () => void;
 }) {
   const subColor =
-    tone === "success" ? "text-success" : tone === "warning" ? "text-warning font-semibold" : "text-text-muted";
+    tone === "success"
+      ? "text-success"
+      : tone === "warning"
+        ? "text-warning font-semibold"
+        : "text-text-muted";
   const body = (
     <>
       <span className="block text-[13px] text-text-secondary">{label}</span>

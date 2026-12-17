@@ -460,13 +460,6 @@ html[data-cookie-banner="visible"] .auth-shell-content {
   box-shadow: inset 0 0 0 1px var(--text-primary);
 }
 
-@utility page-shell {
-  padding-inline: 24px;
-  padding-top: 28px;
-  width: 100%;
-  max-width: 100%;
-}
-
 @utility soft-panel {
   background-color: var(--surface);
   border: 1px solid var(--border);

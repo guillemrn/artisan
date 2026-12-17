@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Page } from "@/components/ui/page";
 import { PlusIcon } from "@phosphor-icons/react";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ResultBar } from "./ResultBar";
@@ -9,7 +10,7 @@ import { ResultBar } from "./ResultBar";
  */
 export function FirstRun({ firstName, dateLabel }: { firstName: string; dateLabel: string }) {
   return (
-    <div className="page-shell space-y-10 md:px-0 md:pt-6">
+    <Page className="space-y-10">
       <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
         <section className="landing-in">
           <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-text-muted">
@@ -25,7 +26,11 @@ export function FirstRun({ firstName, dateLabel }: { firstName: string; dateLabe
           </p>
           <Link
             to="/nueva-venta"
-            className={buttonClass({ variant: "cta", size: "lg", className: "mt-6 w-full sm:w-auto" })}
+            className={buttonClass({
+              variant: "cta",
+              size: "lg",
+              className: "mt-6 w-full sm:w-auto",
+            })}
           >
             <PlusIcon className="h-5 w-5" weight="bold" />
             Nueva venta
@@ -51,6 +56,6 @@ export function FirstRun({ firstName, dateLabel }: { firstName: string; dateLabe
           </p>
         </section>
       </div>
-    </div>
+    </Page>
   );
 }

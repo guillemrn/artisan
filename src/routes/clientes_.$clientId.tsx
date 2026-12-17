@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Page } from "@/components/ui/page";
 import { useMemo, useState, type ReactNode } from "react";
 import { CaretLeftIcon, CaretRightIcon, PlusIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
@@ -90,12 +91,12 @@ function ClientDetail() {
   if (isLoading) return <DataLoadSkeleton variant="detail" title="Cargando cliente" />;
   if (!client || !insight) {
     return (
-      <div className="page-shell flex h-[50vh] flex-col items-center justify-center gap-4">
+      <Page className="flex h-[50vh] flex-col items-center justify-center gap-4">
         <p className="text-text-muted">No encontramos a este cliente.</p>
         <Link to="/clientes" className={buttonClass({ variant: "secondary", size: "md" })}>
           Volver a clientes
         </Link>
-      </div>
+      </Page>
     );
   }
 
@@ -122,7 +123,7 @@ function ClientDetail() {
   const maxQty = Math.max(1, ...products.map((p) => p.qty));
 
   return (
-    <div className="page-shell space-y-6 pb-24 md:px-0 md:pt-6">
+    <Page className="space-y-6">
       <Link
         to="/clientes"
         className="inline-flex h-9 items-center gap-1 text-[14px] font-bold text-accent-text hover:underline"
@@ -367,7 +368,7 @@ function ClientDetail() {
       </div>
 
       <CobrarSheet sale={saleToCobrar} onClose={() => setSaleToCobrar(null)} />
-    </div>
+    </Page>
   );
 }
 

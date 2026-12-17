@@ -1,4 +1,5 @@
 import { WarningCircleIcon } from "@phosphor-icons/react";
+import { Page } from "@/components/ui/page";
 
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -18,12 +19,7 @@ export function DataLoadSkeleton({
   variant = "list",
 }: DataLoadStateProps) {
   return (
-    <div
-      className="page-shell space-y-6 md:px-0 md:pt-6"
-      role="status"
-      aria-busy="true"
-      aria-live="polite"
-    >
+    <Page className="space-y-6" role="status" aria-busy="true" aria-live="polite">
       <span className="sr-only">
         {title}. {description}
       </span>
@@ -39,7 +35,7 @@ export function DataLoadSkeleton({
       {variant === "table" ? <TableSkeleton /> : null}
       {variant === "detail" ? <DetailSkeleton /> : null}
       {variant === "form" ? <FormSkeleton /> : null}
-    </div>
+    </Page>
   );
 }
 
@@ -171,7 +167,7 @@ function FormSkeleton() {
 
 export function DataLoadError({ message }: { message?: string | null }) {
   return (
-    <div className="page-shell flex min-h-[55vh] items-center justify-center md:px-0 md:pt-8">
+    <Page className="flex min-h-[55vh] items-center justify-center">
       <div className="max-w-md border-t-2 border-danger pt-6 text-center">
         <WarningCircleIcon className="mx-auto h-8 w-8 text-danger" />
         <h1 className="mt-4 font-display text-[20px] font-bold text-text-primary">
@@ -190,6 +186,6 @@ export function DataLoadError({ message }: { message?: string | null }) {
           Recargar
         </button>
       </div>
-    </div>
+    </Page>
   );
 }

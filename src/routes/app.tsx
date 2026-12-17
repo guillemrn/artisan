@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Page } from "@/components/ui/page";
 import { useRef, useState, useMemo, useEffect } from "react";
 import {
   CalendarBlankIcon,
@@ -646,7 +647,7 @@ function Home() {
   }
 
   return (
-    <div className="page-shell space-y-5 md:px-0 md:pt-6">
+    <Page className="space-y-5">
       {csvOpen && <CSVSheet onClose={() => setCsvOpen(false)} />}
 
       {/* Dashboard Header */}
@@ -997,7 +998,7 @@ function Home() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }
 

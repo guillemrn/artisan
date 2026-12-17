@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Page } from "@/components/ui/page";
 import { useSaleDrawer } from "@/components/sales/SaleDrawer";
 import { useMemo, useState } from "react";
 import { Package, Receipt, Search, Store, User } from "lucide-react";
@@ -64,7 +65,7 @@ function Buscar() {
   }
 
   return (
-    <div className="page-shell pb-12 md:px-0 md:pt-8">
+    <Page>
       <div className="flex items-center gap-3">
         <Search className="h-6 w-6 text-primary shrink-0" />
         <div>
@@ -109,8 +110,13 @@ function Buscar() {
             {results.sales.map((s) => (
               <li key={s.id}>
                 <button
- type="button"
- onClick={() => saleDrawer?.openSale(s.id, results.sales.map((x) => x.id))}
+                  type="button"
+                  onClick={() =>
+                    saleDrawer?.openSale(
+                      s.id,
+                      results.sales.map((x) => x.id),
+                    )
+                  }
                   className="flex w-full items-center gap-3 rounded-2xl border border-border bg-white px-4 py-3 text-left transition hover:border-primary/40"
                 >
                   <Receipt className="h-5 w-5 text-primary shrink-0" />
@@ -191,6 +197,6 @@ function Buscar() {
           </ul>
         </section>
       )}
-    </div>
+    </Page>
   );
 }
