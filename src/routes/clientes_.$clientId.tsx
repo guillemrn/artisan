@@ -1,7 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSaleDrawer } from "@/components/sales/SaleDrawer";
 import { useArtisan } from "@/lib/artisan-store";
-import { formatMXN } from "@/lib/artisan-data";
+import { formatMXN, type Sale } from "@/lib/artisan-data";
+import { lastSaleLabel, saleItemsSummary, saleStatus } from "@/lib/sale-display";
+import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft,
   TrendingUp,
@@ -14,6 +16,16 @@ import {
 import { useMemo, useState } from "react";
 import { DataLoadError, DataLoadSkeleton } from "@/components/artisan/DataLoadState";
 
+const PAGE = 20;
+
+/** Productos de la nota; si solo hubo cambios, lo dice en vez de quedar vacío. */
+function itemsText(sale: Sale) {
+  const { sold, changes } = saleItemsSummary(sale);
+  if (sold && changes) return `${sold} · Cambio: ${changes}`;
+  if (sold) return sold;
+  return changes ? `Solo cambio: ${changes}` : "Sin productos";
+}
+
 export const Route = createFileRoute("/clientes_/$clientId")({
   head: () => ({ meta: [{ title: "Detalle Cliente — Grofit" }] }),
   component: ClientDetail,
@@ -25,6 +37,7 @@ function ClientDetail() {
   const saleDrawer = useSaleDrawer();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<"all" | "month">("all");
+  const [visible, setVisible] = useState(PAGE);
 
   const client = clients.find((c) => c.id === clientId);
 
@@ -65,13 +78,10 @@ function ClientDetail() {
       }
     }
 
-    const roi = totalCost > 0 ? ((totalProfit / totalCost) * 100).toFixed(1) : "0.0";
-
     return {
       totalSales,
       totalProfit,
       totalDebt,
-      roi,
       topProduct,
       count: clientSales.length,
     };
@@ -83,6 +93,9 @@ function ClientDetail() {
     oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
     return clientSales.filter((s) => new Date(s.createdAt) >= oneMonthAgo);
   }, [clientSales, filter]);
+
+  const shownSales = filteredSales.slice(0, visible);
+  const shownIds = shownSales.map((x) => x.id);
 
   const formatDate = (isoStr: string) => {
     const d = new Date(isoStr);
@@ -138,13 +151,14 @@ function ClientDetail() {
             <span
               className={`rounded-full text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 ${client.channel === "PDV" ? "bg-primary-light text-primary" : "bg-[#FBF0E8] text-[#C9784A]"}`}
             >
-              {client.channel}
+              {client.channel === "PDV" ? "Tienda" : "Cliente final"}
             </span>
-            {client.lastDelivery && (
-              <span className="text-[12px] text-text-muted flex items-center gap-1 whitespace-nowrap">
-                <Calendar className="h-3 w-3" /> Última: {client.lastDelivery}
-              </span>
-            )}
+            <span className="text-[12px] text-text-muted flex items-center gap-1 whitespace-nowrap">
+              <Calendar className="h-3 w-3" />{" "}
+              {clientSales.length
+                ? `Última venta: ${lastSaleLabel(clientSales[0].createdAt)}`
+                : "Sin ventas todavía"}
+            </span>
           </div>
         </div>
       </div>
@@ -154,14 +168,14 @@ function ClientDetail() {
           <div className="mb-1.5 flex items-center gap-1.5 text-primary">
             <Banknote className="h-3.5 w-3.5" />
             <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
-              Ventas Totales
+              Te ha comprado
             </span>
           </div>
           <p className="text-[22px] font-extrabold leading-tight text-text-primary font-display">
             {formatMXN(stats.totalSales)}
           </p>
           <p className="text-[12px] text-text-muted font-medium mt-1">
-            {stats.count} {stats.count === 1 ? "ticket" : "tickets"}
+            {stats.count} {stats.count === 1 ? "venta" : "ventas"}
           </p>
         </div>
 
@@ -169,14 +183,14 @@ function ClientDetail() {
           <div className="mb-1.5 flex items-center gap-1.5 text-emerald-600">
             <TrendingUp className="h-3.5 w-3.5" />
             <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
-              Rentabilidad (ROI)
+              Ganancia
             </span>
           </div>
-          <p className="text-[22px] font-extrabold leading-tight text-emerald-600 font-display">
-            {stats.roi}%
+          <p className="text-[22px] font-extrabold leading-tight text-text-primary font-display">
+            {formatMXN(stats.totalProfit)}
           </p>
           <p className="text-[12px] text-text-muted font-medium mt-1 truncate">
-            Ganancia: {formatMXN(stats.totalProfit)}
+            Lo que te dejó, ya sin el costo
           </p>
         </div>
 
@@ -184,7 +198,7 @@ function ClientDetail() {
           <div className="mb-1.5 flex items-center gap-1.5 text-[#C9784A]">
             <Package className="h-3.5 w-3.5" />
             <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
-              Producto Estrella
+              Lo que más te compra
             </span>
           </div>
           <p className="text-[18px] font-extrabold leading-tight text-text-primary font-display truncate">
@@ -199,7 +213,7 @@ function ClientDetail() {
           <div className="mb-1.5 flex items-center gap-1.5 text-amber-600">
             <AlertCircle className="h-3.5 w-3.5" />
             <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
-              Deuda Pendiente
+              Te debe
             </span>
           </div>
           <p
@@ -208,24 +222,30 @@ function ClientDetail() {
             {formatMXN(stats.totalDebt)}
           </p>
           <p className="text-[12px] text-text-muted font-medium mt-1">
-            {stats.totalDebt > 0 ? "Saldo por cobrar" : "Sin deuda pendiente"}
+            {stats.totalDebt > 0 ? "Por cobrar" : "No te debe nada"}
           </p>
         </div>
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <h2 className="text-[18px] font-bold text-text-primary flex items-center gap-2">
-          <Receipt className="h-5 w-5 text-text-muted" /> Historial de Tickets
+          <Receipt className="h-5 w-5 text-text-muted" /> Sus ventas
         </h2>
         <div className="flex items-center gap-2 p-1 bg-gray-100 rounded-lg w-fit">
           <button
-            onClick={() => setFilter("all")}
+            onClick={() => {
+              setFilter("all");
+              setVisible(PAGE);
+            }}
             className={`px-3 py-1.5 rounded-md text-[13px] font-medium transition ${filter === "all" ? "bg-white shadow-sm text-text-primary" : "text-text-muted hover:text-text-primary"}`}
           >
             Todo
           </button>
           <button
-            onClick={() => setFilter("month")}
+            onClick={() => {
+              setFilter("month");
+              setVisible(PAGE);
+            }}
             className={`px-3 py-1.5 rounded-md text-[13px] font-medium transition ${filter === "month" ? "bg-white shadow-sm text-text-primary" : "text-text-muted hover:text-text-primary"}`}
           >
             Último mes
@@ -243,8 +263,8 @@ function ClientDetail() {
       ) : (
         <>
           {/* Mobile View: Cards */}
-          <ul className="grid gap-3 pb-24 md:hidden">
-            {filteredSales.map((sale) => (
+          <ul className="grid gap-3 md:hidden">
+            {shownSales.map((sale) => (
               <li key={sale.id}>
                 <div className="rounded-2xl border border-border bg-white p-4 shadow-sm flex flex-col gap-3">
                   <div className="flex justify-between items-start">
@@ -258,18 +278,17 @@ function ClientDetail() {
                     </div>
                     <div className="text-right">
                       <p className="font-bold text-primary">{formatMXN(sale.total)}</p>
-                      <span
-                        className={`inline-block mt-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${sale.status === "Entregado" ? "bg-green-100 text-green-700" : "bg-orange-100 text-orange-700"}`}
-                      >
-                        {sale.status}
-                      </span>
+                      <Badge tone={saleStatus(sale).tone} className="mt-1">
+                        {saleStatus(sale).label}
+                      </Badge>
                     </div>
                   </div>
 
+                  <p className="truncate text-[13px] text-text-secondary">{itemsText(sale)}</p>
                   <div className="pt-2 border-t border-border flex gap-2">
                     <button
- type="button"
- onClick={() => saleDrawer?.openSale(sale.id, filteredSales.map((x) => x.id))}
+                      type="button"
+                      onClick={() => saleDrawer?.openSale(sale.id, shownIds)}
                       className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted text-text-secondary text-[13px] font-semibold py-2 transition hover:bg-border"
                     >
                       <Receipt className="h-4 w-4" /> Ver Ticket
@@ -281,7 +300,7 @@ function ClientDetail() {
           </ul>
 
           {/* Desktop View: Table */}
-          <div className="hidden md:block overflow-hidden bg-white border border-border rounded-2xl shadow-sm pb-10 mb-20">
+          <div className="hidden md:block overflow-hidden bg-white border border-border rounded-2xl shadow-sm">
             <table className="w-full text-left border-collapse text-[13px]">
               <thead>
                 <tr className="bg-gray-50 border-b border-border text-text-muted text-[11px] font-bold uppercase tracking-wider">
@@ -295,7 +314,7 @@ function ClientDetail() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {filteredSales.map((s) => (
+                {shownSales.map((s) => (
                   <tr key={s.id} className="hover:bg-gray-50/50 transition">
                     <td className="py-3.5 px-4 font-bold text-text-primary">
                       #{s.id.startsWith("s") ? s.id.toUpperCase() : s.id}
@@ -312,37 +331,21 @@ function ClientDetail() {
                       </div>
                     </td>
                     <td className="py-3.5 px-4 max-w-[220px]">
-                      <div className="space-y-1 truncate">
-                        {s.items.map((i) => (
-                          <div key={i.productId} className="text-[12px] leading-tight truncate">
-                            {i.qty > 0 && (
-                              <span>
-                                {i.productName} <span className="text-text-muted">x{i.qty}</span>
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
+                      <p className="truncate text-[12px] leading-tight" title={itemsText(s)}>
+                        {itemsText(s)}
+                      </p>
                     </td>
                     <td className="py-3.5 px-4 text-text-secondary font-medium">{s.payment}</td>
                     <td className="py-3.5 px-4">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full text-[11px] font-medium px-2 py-0.5 ${
-                          s.status === "Entregado"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-orange-100 text-orange-700"
-                        }`}
-                      >
-                        {s.status}
-                      </span>
+                      <Badge tone={saleStatus(s).tone}>{saleStatus(s).label}</Badge>
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       <p className="font-bold text-primary">{formatMXN(s.total)}</p>
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       <button
- type="button"
- onClick={() => saleDrawer?.openSale(s.id, filteredSales.map((x) => x.id))}
+                        type="button"
+                        onClick={() => saleDrawer?.openSale(s.id, shownIds)}
                         className="inline-flex items-center gap-1.5 text-primary hover:underline font-semibold"
                       >
                         Ver
@@ -353,6 +356,21 @@ function ClientDetail() {
               </tbody>
             </table>
           </div>
+          {filteredSales.length > visible && (
+            <div className="mt-5 flex flex-col items-center gap-2">
+              <p className="text-[13px] text-text-muted">
+                Ves {visible} de {filteredSales.length}
+              </p>
+              <button
+                type="button"
+                onClick={() => setVisible((v) => v + PAGE)}
+                className="h-11 rounded-md border border-border bg-surface px-4 text-[14px] font-semibold transition hover:border-text-primary"
+              >
+                Ver {Math.min(PAGE, filteredSales.length - visible)} más
+              </button>
+            </div>
+          )}
+          <div className="h-24" aria-hidden />
         </>
       )}
     </div>

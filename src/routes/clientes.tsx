@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
-import { Search, Store, User, Plus, Users, TrendingUp } from "lucide-react";
+import { Search, Store, User, Plus, Users, TrendingUp, ChevronRight } from "lucide-react";
 import { buttonClass } from "@/components/ui/button-styles";
 import { AddClientSheet } from "@/components/artisan/AddClientSheet";
 import { useArtisan } from "@/lib/artisan-store";
 import { formatMXN } from "@/lib/artisan-data";
+import { lastSaleLabel } from "@/lib/sale-display";
 import { DataLoadError, DataLoadSkeleton } from "@/components/artisan/DataLoadState";
 
 export const Route = createFileRoute("/clientes")({
@@ -19,13 +20,16 @@ function Clientes() {
 
   // Compute total sales and delivery counts per client
   const clientStats = useMemo(() => {
-    const stats: Record<string, { totalAmount: number; count: number }> = {};
+    const stats: Record<string, { totalAmount: number; count: number; lastAt: string | null }> = {};
     sales.forEach((s) => {
       if (!stats[s.clientId]) {
-        stats[s.clientId] = { totalAmount: 0, count: 0 };
+        stats[s.clientId] = { totalAmount: 0, count: 0, lastAt: null };
       }
       stats[s.clientId].totalAmount += s.total;
       stats[s.clientId].count += 1;
+      // La última venta sale de las ventas reales, no de un texto guardado.
+      const last = stats[s.clientId].lastAt;
+      if (!last || s.createdAt > last) stats[s.clientId].lastAt = s.createdAt;
     });
     return stats;
   }, [sales]);
@@ -100,13 +104,13 @@ function Clientes() {
 
       <ul className="mt-4 grid gap-3.5 pb-24 md:grid-cols-2 xl:grid-cols-3">
         {filtered.map((c) => {
-          const stats = clientStats[c.id] || { totalAmount: 0, count: 0 };
+          const stats = clientStats[c.id] || { totalAmount: 0, count: 0, lastAt: null };
           return (
             <li key={c.id}>
               <Link
                 to="/clientes/$clientId"
                 params={{ clientId: c.id }}
-                className="flex items-center justify-between rounded-2xl border border-black/[0.05] bg-white p-4.5 shadow-[0_1px_3px_rgba(0,0,0,0.02),0_8px_24px_-4px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(0,0,0,0.03),0_16px_32px_-6px_rgba(0,0,0,0.06)]"
+                className="group flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4 transition hover:border-text-primary hover:bg-surface-2"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
@@ -125,12 +129,14 @@ function Clientes() {
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-bold text-text-primary">{c.name}</p>
                     <p className="text-[12px] text-text-muted truncate">
-                      Última venta: {c.lastDelivery}
+                      {stats.lastAt
+                        ? `Última venta: ${lastSaleLabel(stats.lastAt)}`
+                        : "Sin ventas todavía"}
                     </p>
                   </div>
                 </div>
 
-                <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                <div className="ml-auto text-right shrink-0 flex flex-col items-end gap-1">
                   <span
                     className={`rounded-full text-[10px] font-semibold px-2 py-0.5 ${
                       c.channel === "PDV"
@@ -146,6 +152,10 @@ function Clientes() {
                     </p>
                   )}
                 </div>
+                <ChevronRight
+                  aria-hidden
+                  className="h-4 w-4 shrink-0 text-text-muted transition group-hover:translate-x-0.5 group-hover:text-text-primary"
+                />
               </Link>
             </li>
           );

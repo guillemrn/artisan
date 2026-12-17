@@ -47,3 +47,25 @@ export function saleItemsSummary(sale: Sale) {
 
 export const channelLabel = (channel: Sale["channel"]) =>
   channel === "PDV" ? "Punto de venta" : "Público";
+
+/** "Hoy", "Ayer", "Hace 3 días", "Hace 2 semanas" o la fecha, a partir de la venta más reciente. */
+export function lastSaleLabel(iso: string | null | undefined, now = new Date()) {
+  if (!iso) return "Sin ventas";
+  const d = new Date(iso);
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(now) - startOf(d)) / 86_400_000);
+  if (days <= 0) return "Hoy";
+  if (days === 1) return "Ayer";
+  if (days < 14) return `Hace ${days} días`;
+  if (days < 60) return `Hace ${Math.floor(days / 7)} semanas`;
+  return d
+    .toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })
+    .replace(".", "");
+}
+
+/** Fecha más reciente de un grupo de ventas (entrega), o null si no hay. */
+export function latestSaleDate(sales: Pick<Sale, "createdAt">[]) {
+  let max: string | null = null;
+  for (const s of sales) if (!max || s.createdAt > max) max = s.createdAt;
+  return max;
+}
