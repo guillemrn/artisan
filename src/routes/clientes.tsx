@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { CaretRightIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, MagnifyingGlassIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 import { buttonClass } from "@/components/ui/button-styles";
 import { AddClientSheet } from "@/components/artisan/AddClientSheet";
@@ -9,7 +9,9 @@ import { DataLoadError, DataLoadSkeleton } from "@/components/artisan/DataLoadSt
 import { useArtisan } from "@/lib/artisan-store";
 import { formatMXN, isWalkInClient, type Sale } from "@/lib/artisan-data";
 import { lastSaleLabel } from "@/lib/sale-display";
+import { useAlertPrefs } from "@/lib/use-alert-prefs";
 import {
+  alertVisibility,
   clientInsights,
   everyLabel,
   HIGH_RETURN_PCT,
@@ -59,14 +61,17 @@ function Clientes() {
   );
 
   // Para hoy: quién te debe y quién ya tardó en comprarte (no los que dejaron de comprar hace meses).
-  const today = useMemo(
-    () =>
-      insights
-        .filter((i) => i.state === "debt" || i.state === "late")
-        .sort(sortByUrgency)
-        .slice(0, 4),
-    [insights],
-  );
+  const alerts = useAlertPrefs();
+  const [showHidden, setShowHidden] = useState(false);
+  const { today, hidden } = useMemo(() => {
+    const all = insights
+      .filter((i) => i.state === "debt" || i.state === "late")
+      .sort(sortByUrgency);
+    return {
+      today: all.filter((i) => alertVisibility(i, alerts.prefs) === "show").slice(0, 4),
+      hidden: all.filter((i) => alertVisibility(i, alerts.prefs) !== "show"),
+    };
+  }, [insights, alerts.prefs]);
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -109,15 +114,46 @@ function Clientes() {
         </button>
       </div>
 
-      {today.length > 0 && (
+      {(today.length > 0 || hidden.length > 0) && (
         <section aria-label="Para hoy" className="border-t-2 border-text-primary pt-4">
-          <p className="text-[12px] font-bold uppercase tracking-[0.08em]">
-            Para hoy · {today.length}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[12px] font-bold uppercase tracking-[0.08em]">
+              Para hoy · {today.length}
+            </p>
+            {hidden.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowHidden((v) => !v)}
+                className="h-9 text-[13px] font-bold text-accent-text hover:underline"
+              >
+                {showHidden
+                  ? "Esconder ocultos"
+                  : `Ver ${hidden.length} ${hidden.length === 1 ? "oculto" : "ocultos"}`}
+              </button>
+            )}
+          </div>
+          {today.length === 0 && !showHidden && (
+            <p className="mt-2 text-[14px] text-text-muted">Nada pendiente por ahora.</p>
+          )}
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {today.map((i) => (
-              <TodayCard key={i.client.id} insight={i} onCobrar={setSaleToCobrar} />
+              <TodayCard
+                key={i.client.id}
+                insight={i}
+                onCobrar={setSaleToCobrar}
+                onDismiss={() => alerts.dismiss(i)}
+                onMute={() => alerts.mute(i.client.id)}
+              />
             ))}
+            {showHidden &&
+              hidden.map((i) => (
+                <HiddenCard
+                  key={i.client.id}
+                  insight={i}
+                  muted={alertVisibility(i, alerts.prefs) === "muted"}
+                  onRestore={() => alerts.restore(i.client.id)}
+                />
+              ))}
           </div>
         </section>
       )}
@@ -240,23 +276,62 @@ function Clientes() {
   );
 }
 
+function alertTitle(i: ClientInsight) {
+  return i.state === "debt"
+    ? `${i.client.name} te debe ${formatMXN(i.debt)}`
+    : `${i.client.name} lleva ${i.daysSince} días sin comprarte`;
+}
+
 function TodayCard({
   insight: i,
   onCobrar,
+  onDismiss,
+  onMute,
 }: {
   insight: ClientInsight;
   onCobrar: (sale: Sale) => void;
+  onDismiss: () => void;
+  onMute: () => void;
 }) {
   const isDebt = i.state === "debt";
   const notes = i.debtSales.length;
+  const [asking, setAsking] = useState(false);
+
+  if (asking) {
+    return (
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface px-4 py-3.5">
+        <p className="text-[15px] font-bold">¿Ocultar el aviso de {i.client.name}?</p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onDismiss}
+            className={buttonClass({ variant: "primary", size: "md" })}
+          >
+            {isDebt ? "Ocultar hasta que cambie" : "Ocultar hasta su próxima venta"}
+          </button>
+          <button
+            type="button"
+            onClick={onMute}
+            className={buttonClass({ variant: "secondary", size: "md" })}
+          >
+            No avisarme de este cliente
+          </button>
+          <button
+            type="button"
+            onClick={() => setAsking(false)}
+            className={buttonClass({ variant: "ghost", size: "md" })}
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex items-center gap-4 rounded-lg bg-warning-bg px-4 py-3.5">
+    <div className="flex items-center gap-3 rounded-lg bg-warning-bg py-3.5 pl-4 pr-2">
       <div className="min-w-0 flex-1">
-        <p className="text-[16px] font-bold leading-snug">
-          {isDebt
-            ? `${i.client.name} te debe ${formatMXN(i.debt)}`
-            : `${i.client.name} lleva ${i.daysSince} días sin comprarte`}
-        </p>
+        <p className="text-[16px] font-bold leading-snug">{alertTitle(i)}</p>
         <p className="mt-0.5 text-[14px] text-text-secondary">
           {isDebt
             ? `${notes} ${notes === 1 ? "nota" : "notas"} por cobrar, desde ${lastSaleLabel(i.debtSales[0].createdAt).toLowerCase()}`
@@ -288,6 +363,42 @@ function TodayCard({
           Ver
         </Link>
       )}
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        aria-label={`Ocultar aviso de ${i.client.name}`}
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-text-secondary transition hover:bg-black/5 hover:text-text-primary"
+      >
+        <XIcon className="h-4 w-4" weight="bold" />
+      </button>
+    </div>
+  );
+}
+
+function HiddenCard({
+  insight: i,
+  muted,
+  onRestore,
+}: {
+  insight: ClientInsight;
+  muted: boolean;
+  onRestore: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-dashed border-border px-4 py-3.5">
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-semibold text-text-secondary">{alertTitle(i)}</p>
+        <p className="mt-0.5 text-[13px] text-text-muted">
+          {muted ? "No te avisamos de este cliente" : "Oculto hasta que cambie algo"}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onRestore}
+        className={buttonClass({ variant: "secondary", size: "md", className: "shrink-0" })}
+      >
+        Volver a avisarme
+      </button>
     </div>
   );
 }

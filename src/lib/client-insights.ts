@@ -129,3 +129,40 @@ export function everyLabel(i: Pick<ClientInsight, "every" | "state" | "count">) 
 
 /** Retorno alto: vale la pena revisar cuánto le dejas. */
 export const HIGH_RETURN_PCT = 25;
+
+/**
+ * Avisos de "Para hoy" que la persona decidió no ver.
+ * - dismissed: oculto hasta que cambie algo (nueva venta, otra deuda).
+ * - muted: nunca avisar de ese cliente.
+ */
+export type AlertPrefs = { dismissed: Record<string, string>; muted: string[] };
+
+export function parseAlertPrefs(raw: unknown): AlertPrefs {
+  try {
+    const v = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (v && typeof v === "object") {
+      const o = v as Partial<AlertPrefs>;
+      return {
+        dismissed: o.dismissed && typeof o.dismissed === "object" ? o.dismissed : {},
+        muted: Array.isArray(o.muted) ? o.muted.filter((x) => typeof x === "string") : [],
+      };
+    }
+  } catch {
+    // dato dañado: empezamos sin preferencias
+  }
+  return { dismissed: {}, muted: [] };
+}
+
+/** Identifica la situación actual: si cambia, el aviso vuelve a salir. */
+export function alertKey(i: ClientInsight) {
+  if (i.state === "debt") return `debt:${i.debtSales[0]?.id ?? ""}:${i.debt}`;
+  if (i.state === "late") return `late:${i.lastAt ?? ""}`;
+  return "";
+}
+
+export type AlertVisibility = "show" | "dismissed" | "muted";
+
+export function alertVisibility(i: ClientInsight, prefs: AlertPrefs): AlertVisibility {
+  if (prefs.muted.includes(i.client.id)) return "muted";
+  return prefs.dismissed[i.client.id] === alertKey(i) ? "dismissed" : "show";
+}

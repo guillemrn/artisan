@@ -11,7 +11,8 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { useArtisan } from "@/lib/artisan-store";
 import { formatMXN, type Sale } from "@/lib/artisan-data";
 import { lastSaleLabel, saleItemsSummary, saleStatus } from "@/lib/sale-display";
-import { clientInsights, everyLabel, HIGH_RETURN_PCT } from "@/lib/client-insights";
+import { clientInsights, HIGH_RETURN_PCT } from "@/lib/client-insights";
+import { useAlertPrefs } from "@/lib/use-alert-prefs";
 
 export const Route = createFileRoute("/clientes_/$clientId")({
   head: () => ({ meta: [{ title: "Cliente — Grofit" }] }),
@@ -50,6 +51,7 @@ function ClientDetail() {
   const [range, setRange] = useState<"month" | "all">("month");
   const [visible, setVisible] = useState(PAGE);
   const [saleToCobrar, setSaleToCobrar] = useState<Sale | null>(null);
+  const alerts = useAlertPrefs();
 
   const client = clients.find((c) => c.id === clientId);
   const clientSales = useMemo(
@@ -148,6 +150,19 @@ function ClientDetail() {
           Venta para {shortName}
         </button>
       </div>
+
+      {alerts.prefs.muted.includes(client.id) && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-text-muted">
+          No te avisamos de este cliente en “Para hoy”.
+          <button
+            type="button"
+            onClick={() => alerts.restore(client.id)}
+            className="h-9 font-bold text-accent-text hover:underline"
+          >
+            Volver a avisarme
+          </button>
+        </p>
+      )}
 
       {(i.state === "late" || (i.state === "ok" && highReturn)) && (
         <p className="rounded-lg bg-warning-bg px-4 py-3 text-[15px]">

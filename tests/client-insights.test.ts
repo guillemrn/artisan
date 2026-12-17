@@ -72,3 +72,22 @@ test("regla de ya tardó", () => {
   assert.equal(isLate(14, 7), false);
   assert.equal(isLate(15, 7), true);
 });
+
+test("avisos ocultos vuelven cuando cambia la situación", async () => {
+  const { alertKey, alertVisibility, parseAlertPrefs } =
+    await import("../src/lib/client-insights.ts");
+  const sales = [
+    sale("cafe", d(10, 22)),
+    sale("cafe", d(10, 25)),
+    sale("cafe", d(10, 28)),
+    sale("cafe", d(11, 1)),
+  ];
+  const [i] = clientInsights([client("cafe")], sales, now);
+  const prefs = parseAlertPrefs(JSON.stringify({ dismissed: { cafe: alertKey(i) }, muted: [] }));
+  assert.equal(alertVisibility(i, prefs), "dismissed");
+  // Nueva venta: la situación cambia y el aviso (si vuelve a tardar) sale otra vez.
+  const [j] = clientInsights([client("cafe")], [...sales, sale("cafe", d(11, 3))], now);
+  assert.equal(alertVisibility(j, prefs), "show");
+  assert.equal(alertVisibility(i, parseAlertPrefs({ dismissed: {}, muted: ["cafe"] })), "muted");
+  assert.deepEqual(parseAlertPrefs("no es json"), { dismissed: {}, muted: [] });
+});
