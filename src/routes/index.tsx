@@ -50,17 +50,17 @@ const FEATURES = [
     img: "/landing/dash-desktop.webp",
     alt: "Inicio de Grofit: ganancia bruta del día, cuánto te queda de lo cobrado y lo que falta por cobrar",
     w: 2880,
-    h: 1022,
+    h: 1130,
     wide: true,
   },
   {
     icon: HandCoinsIcon,
     title: "Cobra lo que te deben.",
-    copy: "Consignaciones y fiados en una lista, con un botón para cobrar.",
+    copy: "Consignaciones y por cobrar en una lista, con un botón para cobrar.",
     img: "/landing/por-cobrar.webp",
     alt: "Lista de ventas por cobrar en Grofit con el total pendiente",
     w: 780,
-    h: 924,
+    h: 666,
   },
   {
     icon: ShareNetworkIcon,
@@ -248,8 +248,8 @@ function LandingPage() {
                 src="/landing/ticket.webp"
                 alt=""
                 aria-hidden
-                width={636}
-                height={1104}
+                width={700}
+                height={976}
                 className="landing-ticket absolute -right-1 bottom-10 w-[40%] max-w-[180px] border border-text-primary bg-surface sm:-right-6"
               />
             </div>
