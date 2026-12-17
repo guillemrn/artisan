@@ -1,166 +1,233 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
-import { Search, Store, User, Plus, Users, TrendingUp, ChevronRight } from "lucide-react";
+import { useMemo, useState } from "react";
+import { CaretRightIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { clsx } from "clsx";
 import { buttonClass } from "@/components/ui/button-styles";
 import { AddClientSheet } from "@/components/artisan/AddClientSheet";
-import { useArtisan } from "@/lib/artisan-store";
-import { formatMXN } from "@/lib/artisan-data";
-import { lastSaleLabel } from "@/lib/sale-display";
+import { CobrarSheet } from "@/components/sales/CobrarSheet";
 import { DataLoadError, DataLoadSkeleton } from "@/components/artisan/DataLoadState";
+import { useArtisan } from "@/lib/artisan-store";
+import { formatMXN, isWalkInClient, type Sale } from "@/lib/artisan-data";
+import { lastSaleLabel } from "@/lib/sale-display";
+import {
+  clientInsights,
+  everyLabel,
+  HIGH_RETURN_PCT,
+  sortByUrgency,
+  type ClientInsight,
+} from "@/lib/client-insights";
 
 export const Route = createFileRoute("/clientes")({
   head: () => ({ meta: [{ title: "Clientes — Grofit" }] }),
   component: Clientes,
 });
 
+type Tab = "todos" | "PDV" | "Público";
+type Sort = "urgente" | "mes" | "nombre";
+const PAGE = 20;
+
+/** Desktop: tabla completa. Celular: nombre + una línea de contexto + monto. */
+const ROW =
+  "grid items-center gap-3 grid-cols-[minmax(0,1fr)_auto_16px] md:grid-cols-[minmax(0,2fr)_140px_120px_110px_100px_100px_16px] md:gap-4";
+const HEAD = "text-[11px] font-bold uppercase tracking-[0.08em] text-text-muted";
+
 function Clientes() {
   const { clients, sales, addClient, isLoading, loadError } = useArtisan();
   const [q, setQ] = useState("");
+  const [tab, setTab] = useState<Tab>("todos");
+  const [sort, setSort] = useState<Sort>("urgente");
+  const [visible, setVisible] = useState(PAGE);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [saleToCobrar, setSaleToCobrar] = useState<Sale | null>(null);
 
-  // Compute total sales and delivery counts per client
-  const clientStats = useMemo(() => {
-    const stats: Record<string, { totalAmount: number; count: number; lastAt: string | null }> = {};
-    sales.forEach((s) => {
-      if (!stats[s.clientId]) {
-        stats[s.clientId] = { totalAmount: 0, count: 0, lastAt: null };
-      }
-      stats[s.clientId].totalAmount += s.total;
-      stats[s.clientId].count += 1;
-      // La última venta sale de las ventas reales, no de un texto guardado.
-      const last = stats[s.clientId].lastAt;
-      if (!last || s.createdAt > last) stats[s.clientId].lastAt = s.createdAt;
-    });
-    return stats;
-  }, [sales]);
+  const insights = useMemo(
+    () =>
+      clientInsights(
+        clients.filter((c) => !isWalkInClient(c.id)),
+        sales,
+      ),
+    [clients, sales],
+  );
 
-  const filtered = clients.filter((c) => c.name.toLowerCase().includes(q.toLowerCase()));
+  const counts = useMemo(
+    () => ({
+      todos: insights.length,
+      PDV: insights.filter((i) => i.client.channel === "PDV").length,
+      Público: insights.filter((i) => i.client.channel === "Público").length,
+    }),
+    [insights],
+  );
 
-  const pdvCount = clients.filter((c) => c.channel === "PDV").length;
-  const publicCount = clients.filter((c) => c.channel === "Público").length;
+  // Para hoy: quién te debe y quién ya tardó en comprarte (no los que dejaron de comprar hace meses).
+  const today = useMemo(
+    () =>
+      insights
+        .filter((i) => i.state === "debt" || i.state === "late")
+        .sort(sortByUrgency)
+        .slice(0, 4),
+    [insights],
+  );
 
-  if (loadError) {
-    return <DataLoadError message={loadError} />;
-  }
+  const rows = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const list = insights.filter(
+      (i) =>
+        (tab === "todos" || i.client.channel === tab) &&
+        (!term || i.client.name.toLowerCase().includes(term)),
+    );
+    if (sort === "urgente") list.sort(sortByUrgency);
+    else if (sort === "mes") list.sort((a, b) => b.monthTotal - a.monthTotal || b.total - a.total);
+    else list.sort((a, b) => a.client.name.localeCompare(b.client.name, "es"));
+    return list;
+  }, [insights, q, tab, sort]);
 
-  if (isLoading) {
-    return <DataLoadSkeleton variant="list" title="Cargando clientes" />;
-  }
+  if (loadError) return <DataLoadError message={loadError} />;
+  if (isLoading) return <DataLoadSkeleton variant="list" title="Cargando clientes" />;
+
+  const shown = rows.slice(0, visible);
+  const resetPage = () => setVisible(PAGE);
 
   return (
-    <div className="page-shell md:px-0 md:pt-8">
-      <div className="flex items-start justify-between gap-4">
+    <div className="page-shell space-y-6 pb-24 md:px-0 md:pt-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-black leading-tight text-text-primary">Clientes</h1>
-          <p className="mt-1 text-[14px] text-text-muted">
+          <h1 className="font-display text-[30px] font-black leading-none tracking-[-0.02em] md:text-[34px]">
+            Clientes
+          </h1>
+          <p className="mt-2 text-[15px] text-text-secondary">
             Las tiendas que te revenden y tus clientes finales.
           </p>
         </div>
         <button
+          type="button"
           onClick={() => setShowAddForm(true)}
           className={buttonClass({ variant: "primary", size: "md", className: "shrink-0" })}
         >
-          <Plus className="h-4 w-4" />
+          <PlusIcon className="h-4 w-4" weight="bold" />
           <span className="hidden sm:inline">Nuevo cliente</span>
           <span className="sm:hidden">Nuevo</span>
         </button>
       </div>
 
-      <div className="mt-5 grid grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-border bg-white p-4 shadow-sm">
-          <div className="mb-1 flex items-center gap-1 text-text-muted">
-            <Users className="h-3.5 w-3.5" />
-            <span className="text-[10px] font-bold uppercase tracking-wide">Todos</span>
+      {today.length > 0 && (
+        <section aria-label="Para hoy" className="border-t-2 border-text-primary pt-4">
+          <p className="text-[12px] font-bold uppercase tracking-[0.08em]">
+            Para hoy · {today.length}
+          </p>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            {today.map((i) => (
+              <TodayCard key={i.client.id} insight={i} onCobrar={setSaleToCobrar} />
+            ))}
           </div>
-          <p className="text-[22px] font-bold leading-tight text-text-primary">{clients.length}</p>
-        </div>
+        </section>
+      )}
 
-        <div className="rounded-2xl border border-border bg-white p-4 shadow-sm">
-          <div className="mb-1 flex items-center gap-1 text-primary">
-            <Store className="h-3.5 w-3.5" />
-            <span className="text-[10px] font-bold uppercase tracking-wide">Tiendas</span>
-          </div>
-          <p className="text-[22px] font-bold leading-tight text-primary">{pdvCount}</p>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+        <div
+          role="tablist"
+          aria-label="Tipo de cliente"
+          className="inline-flex w-full overflow-hidden rounded-md border border-border md:w-auto"
+        >
+          {(
+            [
+              ["todos", "Todos"],
+              ["PDV", "Tiendas"],
+              ["Público", "Clientes finales"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => {
+                setTab(key);
+                resetPage();
+              }}
+              className={clsx(
+                "h-11 flex-1 whitespace-nowrap px-3 text-[14px] font-semibold transition md:flex-none md:px-4",
+                tab === key
+                  ? "bg-text-primary text-primary-foreground"
+                  : "bg-surface hover:bg-surface-2",
+              )}
+            >
+              {label}{" "}
+              <span className={tab === key ? "opacity-70" : "text-text-muted"}>{counts[key]}</span>
+            </button>
+          ))}
         </div>
-
-        <div className="rounded-2xl border border-border bg-white p-4 shadow-sm">
-          <div className="mb-1 flex items-center gap-1 text-[#C9784A]">
-            <User className="h-3.5 w-3.5" />
-            <span className="text-[10px] font-bold uppercase tracking-wide">Cliente final</span>
-          </div>
-          <p className="text-[22px] font-bold leading-tight text-[#C9784A]">{publicCount}</p>
-        </div>
+        <label className="flex h-11 flex-1 items-center gap-2 rounded-md border border-border bg-surface px-3 focus-within:border-text-primary">
+          <MagnifyingGlassIcon className="h-4 w-4 text-text-muted" aria-hidden />
+          <span className="sr-only">Buscar cliente</span>
+          <input
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              resetPage();
+            }}
+            placeholder="Busca un cliente"
+            className="h-full w-full bg-transparent text-[14px] outline-none"
+          />
+        </label>
+        <label className="flex h-11 items-center gap-2 rounded-md border border-border bg-surface px-3 text-[14px] font-semibold">
+          <span className="text-text-secondary">Ordenar:</span>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as Sort)}
+            className="h-full bg-transparent font-semibold outline-none"
+          >
+            <option value="urgente">Lo más urgente</option>
+            <option value="mes">Lo que más te compra este mes</option>
+            <option value="nombre">Nombre</option>
+          </select>
+        </label>
       </div>
 
-      <div className="mt-5 relative">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar por nombre..."
-          className="h-11 w-full rounded-2xl border border-black/[0.06] bg-white pl-10 pr-4 text-[14px] outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 shadow-2xs"
-        />
-      </div>
-
-      <ul className="mt-4 grid gap-3.5 pb-24 md:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((c) => {
-          const stats = clientStats[c.id] || { totalAmount: 0, count: 0, lastAt: null };
-          return (
-            <li key={c.id}>
-              <Link
-                to="/clientes/$clientId"
-                params={{ clientId: c.id }}
-                className="group flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4 transition hover:border-text-primary hover:bg-surface-2"
+      {rows.length === 0 ? (
+        <p className="rounded-lg bg-surface-2 px-4 py-6 text-[15px] text-text-muted">
+          {q ? `No encontramos a “${q}”.` : "Todavía no tienes clientes aquí."}
+        </p>
+      ) : (
+        <div>
+          <div className={clsx(ROW, "border-b border-border pb-2")}>
+            <span className={HEAD}>Cliente</span>
+            <span className={clsx(HEAD, "hidden md:block")}>Última venta</span>
+            <span className={clsx(HEAD, "hidden md:block")}>Compra cada</span>
+            <span className={clsx(HEAD, "hidden text-right md:block")}>Este mes</span>
+            <span className={clsx(HEAD, "hidden text-right md:block")}>Te regresa</span>
+            <span className={clsx(HEAD, "text-right")}>
+              <span className="md:hidden">Este mes</span>
+              <span className="hidden md:inline">Te debe</span>
+            </span>
+            <span />
+          </div>
+          <ul>
+            {shown.map((i) => (
+              <li key={i.client.id}>
+                <ClientRow insight={i} />
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px] text-text-muted">
+            <p>
+              Ves {shown.length} de {rows.length}
+              <span className="hidden md:inline">
+                {" "}
+                · En naranja oscuro: te regresan {HIGH_RETURN_PCT} % o más de lo que les dejas.
+              </span>
+            </p>
+            {rows.length > visible && (
+              <button
+                type="button"
+                onClick={() => setVisible((v) => v + PAGE)}
+                className={buttonClass({ variant: "secondary", size: "md" })}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${
-                      c.channel === "PDV"
-                        ? "bg-primary/10 text-primary"
-                        : "bg-[#FBF0E8] text-[#C9784A]"
-                    }`}
-                  >
-                    {c.channel === "PDV" ? (
-                      <Store className="h-5 w-5" />
-                    ) : (
-                      <User className="h-5 w-5" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-[14px] font-bold text-text-primary">{c.name}</p>
-                    <p className="text-[12px] text-text-muted truncate">
-                      {stats.lastAt
-                        ? `Última venta: ${lastSaleLabel(stats.lastAt)}`
-                        : "Sin ventas todavía"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="ml-auto text-right shrink-0 flex flex-col items-end gap-1">
-                  <span
-                    className={`rounded-full text-[10px] font-semibold px-2 py-0.5 ${
-                      c.channel === "PDV"
-                        ? "bg-primary/10 text-primary"
-                        : "bg-[#FBF0E8] text-[#C9784A]"
-                    }`}
-                  >
-                    {c.channel === "PDV" ? "Tienda" : "Cliente final"}
-                  </span>
-                  {stats.count > 0 && (
-                    <p className="text-[12px] font-bold text-primary flex items-center gap-0.5">
-                      <TrendingUp className="h-3 w-3" /> {formatMXN(stats.totalAmount)}
-                    </p>
-                  )}
-                </div>
-                <ChevronRight
-                  aria-hidden
-                  className="h-4 w-4 shrink-0 text-text-muted transition group-hover:translate-x-0.5 group-hover:text-text-primary"
-                />
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                Ver {Math.min(PAGE, rows.length - visible)} más
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <AddClientSheet
         open={showAddForm}
@@ -168,6 +235,128 @@ function Clientes() {
         onSave={addClient}
         onCreated={() => {}}
       />
+      <CobrarSheet sale={saleToCobrar} onClose={() => setSaleToCobrar(null)} />
     </div>
+  );
+}
+
+function TodayCard({
+  insight: i,
+  onCobrar,
+}: {
+  insight: ClientInsight;
+  onCobrar: (sale: Sale) => void;
+}) {
+  const isDebt = i.state === "debt";
+  const notes = i.debtSales.length;
+  return (
+    <div className="flex items-center gap-4 rounded-lg bg-warning-bg px-4 py-3.5">
+      <div className="min-w-0 flex-1">
+        <p className="text-[16px] font-bold leading-snug">
+          {isDebt
+            ? `${i.client.name} te debe ${formatMXN(i.debt)}`
+            : `${i.client.name} lleva ${i.daysSince} días sin comprarte`}
+        </p>
+        <p className="mt-0.5 text-[14px] text-text-secondary">
+          {isDebt
+            ? `${notes} ${notes === 1 ? "nota" : "notas"} por cobrar, desde ${lastSaleLabel(i.debtSales[0].createdAt).toLowerCase()}`
+            : `Suele comprarte cada ${i.every} días.`}
+        </p>
+      </div>
+      {isDebt ? (
+        <button
+          type="button"
+          onClick={() => onCobrar(i.debtSales[0])}
+          className={buttonClass({
+            variant: "secondary",
+            size: "md",
+            className: "shrink-0 border-text-primary",
+          })}
+        >
+          Cobrar
+        </button>
+      ) : (
+        <Link
+          to="/clientes/$clientId"
+          params={{ clientId: i.client.id }}
+          className={buttonClass({
+            variant: "secondary",
+            size: "md",
+            className: "shrink-0 border-text-primary",
+          })}
+        >
+          Ver
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function ClientRow({ insight: i }: { insight: ClientInsight }) {
+  const late = i.state === "late" || i.state === "gone";
+  const highReturn = i.returnPct >= HIGH_RETURN_PCT && i.soldPieces > 0;
+  const last = i.lastAt ? lastSaleLabel(i.lastAt) : "Sin ventas";
+  const type = i.client.channel === "PDV" ? "Tienda" : "Cliente final";
+  return (
+    <Link
+      to="/clientes/$clientId"
+      params={{ clientId: i.client.id }}
+      className={clsx(
+        ROW,
+        "group border-b border-border-soft py-3 tabular-nums transition hover:bg-surface-2",
+      )}
+    >
+      <span className="min-w-0">
+        <span className="block truncate text-[15px] font-bold">{i.client.name}</span>
+        <span className="hidden text-[13px] text-text-muted md:block">{type}</span>
+        <span
+          className={clsx(
+            "block truncate text-[13px] md:hidden",
+            late ? "font-semibold text-warning" : "text-text-muted",
+          )}
+        >
+          {i.state === "debt" ? `Te debe ${formatMXN(i.debt)} · ` : ""}
+          {last}
+          {i.every && i.state !== "gone" ? ` · ${everyLabel(i).toLowerCase()}` : ""}
+        </span>
+      </span>
+      <span
+        className={clsx(
+          "hidden text-[14px] md:block",
+          late ? "font-bold text-warning" : "text-text-secondary",
+        )}
+      >
+        {last}
+      </span>
+      <span className="hidden text-[14px] text-text-secondary md:block">{everyLabel(i)}</span>
+      <span className="hidden text-right text-[15px] font-bold md:block">
+        {formatMXN(i.monthTotal)}
+      </span>
+      <span
+        className={clsx(
+          "hidden text-right text-[14px] md:block",
+          highReturn ? "font-bold text-warning" : "text-text-secondary",
+        )}
+      >
+        {i.soldPieces > 0 && (i.returnedPieces > 0 || i.client.channel === "PDV")
+          ? `${i.returnPct} %`
+          : "—"}
+      </span>
+      <span className="text-right text-[15px] font-extrabold">
+        <span className="md:hidden">{formatMXN(i.monthTotal)}</span>
+        <span
+          className={clsx(
+            "hidden md:inline",
+            i.debt > 0 ? "text-warning" : "font-normal text-text-muted",
+          )}
+        >
+          {i.debt > 0 ? formatMXN(i.debt) : "—"}
+        </span>
+      </span>
+      <CaretRightIcon
+        aria-hidden
+        className="h-4 w-4 text-text-muted transition group-hover:translate-x-0.5 group-hover:text-text-primary"
+      />
+    </Link>
   );
 }

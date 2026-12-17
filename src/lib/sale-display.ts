@@ -56,10 +56,14 @@ export function lastSaleLabel(iso: string | null | undefined, now = new Date()) 
   const days = Math.round((startOf(now) - startOf(d)) / 86_400_000);
   if (days <= 0) return "Hoy";
   if (days === 1) return "Ayer";
-  if (days < 14) return `Hace ${days} días`;
-  if (days < 60) return `Hace ${Math.floor(days / 7)} semanas`;
+  if (days <= 30) return `Hace ${days} días`;
+  const sameYear = d.getFullYear() === now.getFullYear();
   return d
-    .toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })
+    .toLocaleDateString("es-MX", {
+      day: "numeric",
+      month: "short",
+      ...(sameYear ? {} : { year: "numeric" }),
+    })
     .replace(".", "");
 }
 

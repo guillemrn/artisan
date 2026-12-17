@@ -58,7 +58,12 @@ const PAYMENT_OPTIONS: { value: PaymentMethod; title: string; hint: string; icon
   { value: "Efectivo", title: "Efectivo", hint: "Ya me pagó", icon: MoneyIcon },
   { value: "Transferencia", title: "Transferencia", hint: "Ya me pagó", icon: BankIcon },
   { value: "Pendiente", title: "Por cobrar", hint: "Me paga después", icon: ClockIcon },
-  { value: "Consignación", title: "Consignación", hint: "Se queda en la tienda", icon: StorefrontIcon },
+  {
+    value: "Consignación",
+    title: "Consignación",
+    hint: "Se queda en la tienda",
+    icon: StorefrontIcon,
+  },
 ];
 
 function priceModeFor(client: Client): PriceMode {
@@ -68,9 +73,10 @@ function priceModeFor(client: Client): PriceMode {
 function NuevaVenta() {
   const { user } = useAuth();
   const isDesktop = useMediaQuery("(min-width: 1280px)");
-  const [stepState, setStep] = useState<Step>(1);
   const { draft, setDraft, resetDraft, addSale, allProducts, sales, isLoading, loadError } =
     useArtisan();
+  // Si ya viene con cliente (por ejemplo, desde su ficha), empieza en productos.
+  const [stepState, setStep] = useState<Step>(draft.client ? 2 : 1);
   const navigate = useNavigate();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -182,8 +188,7 @@ function NuevaVenta() {
     else setStep((step - 1) as Step);
   };
 
-  const setPayment = (payment: PaymentMethod) =>
-    setDraft((current) => ({ ...current, payment }));
+  const setPayment = (payment: PaymentMethod) => setDraft((current) => ({ ...current, payment }));
 
   return (
     <div className="page-shell mx-auto max-w-[1240px] md:px-0 md:pt-6">
@@ -239,7 +244,13 @@ function NuevaVenta() {
               <h2 id="cobro-title" className="sr-only">
                 Cobro
               </h2>
-              <SaleNote client={draft.client} items={items} total={total} profit={knownProfit} coverage={costCoverage} />
+              <SaleNote
+                client={draft.client}
+                items={items}
+                total={total}
+                profit={knownProfit}
+                coverage={costCoverage}
+              />
               <PaymentPicker payment={draft.payment} setPayment={setPayment} walkIn={walkIn} />
             </section>
           )}
@@ -261,7 +272,14 @@ function NuevaVenta() {
             </div>
             {draft.client && hasItems ? (
               <div className="space-y-5 px-5 py-5">
-                <SaleNote client={draft.client} items={items} total={total} profit={knownProfit} coverage={costCoverage} compact />
+                <SaleNote
+                  client={draft.client}
+                  items={items}
+                  total={total}
+                  profit={knownProfit}
+                  coverage={costCoverage}
+                  compact
+                />
                 <PaymentPicker
                   payment={draft.payment}
                   setPayment={setPayment}
@@ -333,9 +351,7 @@ function FlowHeader({
           <CaretLeftIcon weight="bold" className="h-5 w-5" />
         </button>
         <h1 className="text-[22px] font-black tracking-[-0.02em] md:text-[28px]">Nueva venta</h1>
-        {isDesktop && (
-          <span className="ml-auto text-[13px] text-text-muted">Esc para salir</span>
-        )}
+        {isDesktop && <span className="ml-auto text-[13px] text-text-muted">Esc para salir</span>}
       </div>
       <nav aria-label="Pasos de la venta" className="mt-3 flex gap-1.5">
         {visibleSteps.map((item) => {
@@ -357,7 +373,11 @@ function FlowHeader({
               />
               <span
                 className={`mt-1.5 block text-[12px] font-semibold ${
-                  current ? "text-text-primary" : done ? "text-text-secondary group-hover:underline" : "text-text-muted"
+                  current
+                    ? "text-text-primary"
+                    : done
+                      ? "text-text-secondary group-hover:underline"
+                      : "text-text-muted"
                 }`}
               >
                 {item.label}
@@ -372,7 +392,13 @@ function FlowHeader({
 
 /* ───────────── Paso 1 · ¿A quién le vendes? ───────────── */
 
-function StepClient({ onPick, selectedId }: { onPick: (client: Client) => void; selectedId?: string }) {
+function StepClient({
+  onPick,
+  selectedId,
+}: {
+  onPick: (client: Client) => void;
+  selectedId?: string;
+}) {
   const { clients, addClient, sales } = useArtisan();
   const [query, setQuery] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
@@ -463,7 +489,9 @@ function StepClient({ onPick, selectedId }: { onPick: (client: Client) => void; 
             onPick={onPick}
             icon={client.channel === "PDV" ? StorefrontIcon : UserIcon}
             subtitle={
-              client.channel === "PDV" ? "Punto de venta · Precio mayoreo" : "Público · Precio público"
+              client.channel === "PDV"
+                ? "Punto de venta · Precio mayoreo"
+                : "Público · Precio público"
             }
             meta={client.lastDelivery}
           />
@@ -590,7 +618,9 @@ function StepProducts({
               key={mode}
               onClick={() => setPriceMode(mode)}
               className={`h-9 rounded-sm px-3 text-[13px] font-semibold transition ${
-                priceMode === mode ? "bg-primary text-primary-foreground" : "text-text-secondary hover:bg-surface-2"
+                priceMode === mode
+                  ? "bg-primary text-primary-foreground"
+                  : "text-text-secondary hover:bg-surface-2"
               }`}
             >
               {mode === "distributor" ? "Mayoreo" : "Público"}
@@ -607,19 +637,23 @@ function StepProducts({
       </button>
 
       <div className="mt-4 flex gap-2">
-      <label className="relative block flex-1">
-        <span className="sr-only">Buscar producto</span>
-        <MagnifyingGlassIcon
-          weight="bold"
-          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
-        />
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={products.length ? "Busca o escribe lo que vendiste" : "Escribe lo que vendiste: Conchas, Salsa macha…"}
-          className="h-12 w-full rounded-md border border-border bg-surface pl-10 pr-3 text-[16px] outline-none transition focus:border-text-primary focus:ring-3 focus:ring-cta/25"
-        />
-      </label>
+        <label className="relative block flex-1">
+          <span className="sr-only">Buscar producto</span>
+          <MagnifyingGlassIcon
+            weight="bold"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+          />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={
+              products.length
+                ? "Busca o escribe lo que vendiste"
+                : "Escribe lo que vendiste: Conchas, Salsa macha…"
+            }
+            className="h-12 w-full rounded-md border border-border bg-surface pl-10 pr-3 text-[16px] outline-none transition focus:border-text-primary focus:ring-3 focus:ring-cta/25"
+          />
+        </label>
         <button
           type="button"
           onClick={() => setCreating(query.trim())}
@@ -662,13 +696,11 @@ function StepProducts({
             const limited = tracksStock(product);
             const left = product.stock - qty - returnQty;
             const atStockLimit = limited && left <= 0;
-            const price = priceMode === "distributor" ? product.distributorPrice : product.publicPrice;
+            const price =
+              priceMode === "distributor" ? product.distributorPrice : product.publicPrice;
 
             return (
-              <li
-                key={product.id}
-                className="py-3.5 xl:border-b xl:border-border-soft"
-              >
+              <li key={product.id} className="py-3.5 xl:border-b xl:border-border-soft">
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-bold">{product.name}</p>
@@ -700,7 +732,11 @@ function StepProducts({
                       type="button"
                       onClick={() => setQty(product.id, 1)}
                       disabled={atStockLimit}
-                      className={buttonClass({ variant: "secondary", size: "sm", className: "h-10 w-[116px]" })}
+                      className={buttonClass({
+                        variant: "secondary",
+                        size: "sm",
+                        className: "h-10 w-[116px]",
+                      })}
                     >
                       <PlusIcon weight="bold" className="h-4 w-4" />
                       Agregar
@@ -711,7 +747,10 @@ function StepProducts({
                 {selected &&
                   (returnQty > 0 ? (
                     <div className="mt-2.5 flex items-center gap-3 rounded-md bg-warning-bg px-3 py-2">
-                      <ArrowsClockwiseIcon weight="bold" className="h-4 w-4 shrink-0 text-warning" />
+                      <ArrowsClockwiseIcon
+                        weight="bold"
+                        className="h-4 w-4 shrink-0 text-warning"
+                      />
                       <p className="min-w-0 flex-1 text-[13px] text-warning">
                         <span className="font-bold">Cambio ×{returnQty}</span>
                         <span> · sin cobro</span>
@@ -742,10 +781,10 @@ function StepProducts({
         </ul>
       ) : !q ? (
         <p className="py-8 text-[14px] leading-relaxed text-text-muted">
-          Todavía no tienes productos guardados. Escribe arriba lo que vendiste y lo agregas aquí mismo.
+          Todavía no tienes productos guardados. Escribe arriba lo que vendiste y lo agregas aquí
+          mismo.
         </p>
       ) : null}
-
     </section>
   );
 }
@@ -811,7 +850,9 @@ function QuickClient({ name, onCreated }: { name: string; onCreated: (client: Cl
             key={value}
             onClick={() => setChannel(value)}
             className={`h-10 rounded-md px-3.5 text-[14px] font-semibold transition active:scale-[0.97] ${
-              channel === value ? "bg-primary text-primary-foreground" : "border border-border bg-surface"
+              channel === value
+                ? "bg-primary text-primary-foreground"
+                : "border border-border bg-surface"
             }`}
           >
             {label}
@@ -910,7 +951,9 @@ function QuickProduct({
     <label className="space-y-1.5">
       <span className="text-[13px] font-bold">{label}</span>
       <span className="relative block">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">$</span>
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">
+          $
+        </span>
         <input
           inputMode="decimal"
           autoFocus={focus}
@@ -962,8 +1005,8 @@ function QuickProduct({
         )}
       </div>
       <p className="-mt-2 text-[12px] text-text-muted">
-        En esta venta se usa el precio {priceMode === "distributor" ? "de mayoreo" : "al público"}. Lo cambias
-        arriba con Público / Mayoreo.
+        En esta venta se usa el precio {priceMode === "distributor" ? "de mayoreo" : "al público"}.
+        Lo cambias arriba con Público / Mayoreo.
       </p>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
@@ -990,7 +1033,9 @@ function QuickProduct({
         </div>
         {moneyField("Costo c/u (opcional)", cost, setCost, "0", false)}
       </div>
-      <p className="-mt-2 text-[12px] text-text-muted">Con el costo te digo cuánto te dejó la venta.</p>
+      <p className="-mt-2 text-[12px] text-text-muted">
+        Con el costo te digo cuánto te dejó la venta.
+      </p>
       <label className="flex min-h-11 cursor-pointer items-center gap-3">
         <input
           type="checkbox"
@@ -1092,7 +1137,9 @@ function SaleNote({
                 <span className="min-w-0 truncate">
                   {item.productName} <span className="text-text-muted">×{item.qty}</span>
                 </span>
-                <span className="shrink-0 font-semibold">{formatMXNc(item.qty * item.unitPrice)}</span>
+                <span className="shrink-0 font-semibold">
+                  {formatMXNc(item.qty * item.unitPrice)}
+                </span>
               </div>
             )}
             {(item.returnQty ?? 0) > 0 && (
@@ -1141,7 +1188,9 @@ function PaymentPicker({
 }) {
   return (
     <fieldset>
-      <legend className={`font-black ${compact ? "text-[15px]" : "text-[20px] tracking-[-0.01em]"}`}>
+      <legend
+        className={`font-black ${compact ? "text-[15px]" : "text-[20px] tracking-[-0.01em]"}`}
+      >
         ¿Cómo te pagaron?
       </legend>
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1163,7 +1212,9 @@ function PaymentPicker({
               <OptionIcon weight={selected ? "fill" : "bold"} className="mt-0.5 h-5 w-5 shrink-0" />
               <span className="min-w-0">
                 <span className="block text-[14px] font-bold leading-tight">{title}</span>
-                <span className={`block text-[12px] ${selected ? "text-rail-muted" : "text-text-muted"}`}>
+                <span
+                  className={`block text-[12px] ${selected ? "text-rail-muted" : "text-text-muted"}`}
+                >
                   {hint}
                 </span>
               </span>
@@ -1229,7 +1280,10 @@ function MobileActionBar({
       <div className="mx-auto flex max-w-[560px] items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-[12px] text-text-muted">{summary}</p>
-          <p key={total} className="text-[22px] font-black leading-tight tabular-nums animate-in fade-in duration-200">
+          <p
+            key={total}
+            className="text-[22px] font-black leading-tight tabular-nums animate-in fade-in duration-200"
+          >
             {formatMXNc(total)}
           </p>
         </div>
