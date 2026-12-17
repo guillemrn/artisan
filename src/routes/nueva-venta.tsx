@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
+import { PAGE_TITLE } from "@/components/ui/page-header";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRightIcon,
@@ -351,7 +352,7 @@ function FlowHeader({
         >
           <CaretLeftIcon weight="bold" className="h-5 w-5" />
         </button>
-        <h1 className="text-[22px] font-black tracking-[-0.02em] md:text-[28px]">Nueva venta</h1>
+        <h1 className={PAGE_TITLE}>Nueva venta</h1>
         {isDesktop && <span className="ml-auto text-[13px] text-text-muted">Esc para salir</span>}
       </div>
       <nav aria-label="Pasos de la venta" className="mt-3 flex gap-1.5">

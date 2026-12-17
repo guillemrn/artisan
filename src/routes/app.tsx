@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { useRef, useState, useMemo, useEffect } from "react";
 import {
   CalendarBlankIcon,
@@ -650,61 +651,59 @@ function Home() {
     <Page className="space-y-5">
       {csvOpen && <CSVSheet onClose={() => setCsvOpen(false)} />}
 
-      {/* Dashboard Header */}
-      <section className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+      <PageHeader
+        eyebrow={
+          <>
             <span className="sm:hidden">
               {shortDateLabel} · Hola, {firstName}
             </span>
             <span className="hidden sm:inline">
               {dateLabel} · {greeting}, {displayName}
             </span>
-          </p>
-          <h1 className="mt-1.5 font-display text-[30px] font-black leading-none tracking-[-0.02em] text-text-primary md:text-[40px]">
-            {periodTitle}
-          </h1>
-        </div>
-
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-          <PeriodPicker
-            value={timeFilter}
-            range={dateRange}
-            onChange={(value, range) => {
-              setTimeFilter(value);
-              if (range) setDateRange(range);
-            }}
-          />
-          <div
-            className={`grid gap-2 sm:flex sm:items-center ${stockProducts.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}
-          >
-            <FilterDropdown
-              open={filtersOpen}
-              onOpenChange={setFiltersOpen}
-              refEl={filtersRef}
-              activeCount={activeFilterCount}
-              summary={filterSummary}
-              productFilter={productFilter}
-              clientFilter={clientFilter}
-              products={products}
-              clients={clients}
-              onProductChange={setProductFilter}
-              onClientChange={setClientFilter}
+          </>
+        }
+        title={periodTitle}
+        actions={
+          <>
+            <PeriodPicker
+              value={timeFilter}
+              range={dateRange}
+              onChange={(value, range) => {
+                setTimeFilter(value);
+                if (range) setDateRange(range);
+              }}
             />
-            {stockProducts.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setIsAddStockModalOpen(true)}
-                className="inline-flex h-11 w-full min-w-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-[14px] font-semibold text-text-primary transition hover:border-text-primary hover:bg-surface-2 sm:w-auto sm:px-4"
-              >
-                <PackageIcon className="h-4 w-4 shrink-0" />
-                <span className="truncate sm:hidden">Inventario</span>
-                <span className="hidden truncate sm:inline">Agregar inventario</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
+            <div
+              className={`grid gap-2 sm:flex sm:items-center ${stockProducts.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}
+            >
+              <FilterDropdown
+                open={filtersOpen}
+                onOpenChange={setFiltersOpen}
+                refEl={filtersRef}
+                activeCount={activeFilterCount}
+                summary={filterSummary}
+                productFilter={productFilter}
+                clientFilter={clientFilter}
+                products={products}
+                clients={clients}
+                onProductChange={setProductFilter}
+                onClientChange={setClientFilter}
+              />
+              {stockProducts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setIsAddStockModalOpen(true)}
+                  className="inline-flex h-11 w-full min-w-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 text-[14px] font-semibold text-text-primary transition hover:border-text-primary hover:bg-surface-2 sm:w-auto sm:px-4"
+                >
+                  <PackageIcon className="h-4 w-4 shrink-0" />
+                  <span className="truncate sm:hidden">Inventario</span>
+                  <span className="hidden truncate sm:inline">Agregar inventario</span>
+                </button>
+              )}
+            </div>
+          </>
+        }
+      />
 
       {/* Resultado: ganancia bruta y cómo se forma */}
       <section

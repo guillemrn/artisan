@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState, type ReactNode } from "react";
-import { CaretLeftIcon, CaretRightIcon, PlusIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, PlusIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
 import { useSaleDrawer } from "@/components/sales/SaleDrawer";
 import { CobrarSheet } from "@/components/sales/CobrarSheet";
@@ -124,33 +125,27 @@ function ClientDetail() {
 
   return (
     <Page className="space-y-6">
-      <Link
-        to="/clientes"
-        className="inline-flex h-9 items-center gap-1 text-[14px] font-bold text-accent-text hover:underline"
-      >
-        <CaretLeftIcon className="h-4 w-4" weight="bold" /> Clientes
-      </Link>
-
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="font-display text-[28px] font-black leading-tight tracking-[-0.02em] md:text-[34px]">
-            {client.name}
-          </h1>
-          <p className="mt-1.5 text-[15px] text-text-secondary">
+      <PageHeader
+        back={{ to: "/clientes", label: "Clientes" }}
+        title={client.name}
+        subtitle={
+          <>
             {isStore ? "Tienda" : "Cliente final"}
             {i.firstAt && <> · Te compra desde {monthYear(i.firstAt)}</>}
             {i.lastAt && <> · Última venta: {lastSaleLabel(i.lastAt).toLowerCase()}</>}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={startSale}
-          className={buttonClass({ variant: "cta", size: "md", className: "w-full sm:w-auto" })}
-        >
-          <PlusIcon className="h-4 w-4" weight="bold" />
-          Venta para {shortName}
-        </button>
-      </div>
+          </>
+        }
+        actions={
+          <button
+            type="button"
+            onClick={startSale}
+            className={buttonClass({ variant: "cta", size: "md", className: "w-full sm:w-auto" })}
+          >
+            <PlusIcon className="h-4 w-4" weight="bold" />
+            Venta para {shortName}
+          </button>
+        }
+      />
 
       {alerts.prefs.muted.includes(client.id) && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-text-muted">

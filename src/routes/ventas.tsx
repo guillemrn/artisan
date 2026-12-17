@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState } from "react";
 import {
   ArrowsLeftRightIcon,
@@ -175,14 +176,10 @@ function VentasPage() {
 
   return (
     <Page className="flex flex-col gap-5">
-      <header>
-        <h1 className="font-display text-[28px] font-black leading-tight tracking-[-0.02em] sm:text-[36px]">
-          Ventas
-        </h1>
-        <p className="mt-1 text-[15px] text-text-secondary">
-          Tu libreta, día por día. Toca una venta para ver su ticket o cobrarla.
-        </p>
-      </header>
+      <PageHeader
+        title="Ventas"
+        subtitle="Tu libreta, día por día. Toca una venta para ver su ticket o cobrarla."
+      />
 
       {/* Resumen del periodo */}
       <section

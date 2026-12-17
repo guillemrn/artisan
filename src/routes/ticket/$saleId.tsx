@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
+import { PAGE_TITLE } from "@/components/ui/page-header";
 import { useEffect, useRef, useState } from "react";
 import {
   CaretLeftIcon,
@@ -169,9 +170,7 @@ function Ticket() {
         >
           <CaretLeftIcon weight="bold" className="h-5 w-5" />
         </Link>
-        <h1 className="text-[22px] font-black tracking-[-0.02em] md:text-[28px]">
-          Ticket {shortFolio(sale.id)}
-        </h1>
+        <h1 className={PAGE_TITLE}>Ticket {shortFolio(sale.id)}</h1>
         <div className="relative ml-auto lg:hidden">
           <button
             type="button"

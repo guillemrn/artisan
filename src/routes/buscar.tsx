@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { useSaleDrawer } from "@/components/sales/SaleDrawer";
 import { useMemo, useState } from "react";
 import { Package, Receipt, Search, Store, User } from "lucide-react";
@@ -66,15 +67,7 @@ function Buscar() {
 
   return (
     <Page>
-      <div className="flex items-center gap-3">
-        <Search className="h-6 w-6 text-primary shrink-0" />
-        <div>
-          <h1 className="text-[22px] font-bold text-text-primary">Buscar</h1>
-          <p className="text-[13px] text-text-muted">
-            Encuentra ventas, clientes o productos al instante.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Buscar" subtitle="Encuentra ventas, clientes o productos al instante." />
 
       {/* Input de búsqueda directa */}
       <div className="relative mt-4">

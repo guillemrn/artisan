@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState } from "react";
 import { CaretRightIcon, MagnifyingGlassIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
@@ -95,25 +96,21 @@ function Clientes() {
 
   return (
     <Page className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[30px] font-black leading-none tracking-[-0.02em] md:text-[34px]">
-            Clientes
-          </h1>
-          <p className="mt-2 text-[15px] text-text-secondary">
-            Las tiendas que te revenden y tus clientes finales.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowAddForm(true)}
-          className={buttonClass({ variant: "primary", size: "md", className: "shrink-0" })}
-        >
-          <PlusIcon className="h-4 w-4" weight="bold" />
-          <span className="hidden sm:inline">Nuevo cliente</span>
-          <span className="sm:hidden">Nuevo</span>
-        </button>
-      </div>
+      <PageHeader
+        title="Clientes"
+        subtitle="Las tiendas que te revenden y tus clientes finales."
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowAddForm(true)}
+            className={buttonClass({ variant: "primary", size: "md", className: "shrink-0" })}
+          >
+            <PlusIcon className="h-4 w-4" weight="bold" />
+            <span className="hidden sm:inline">Nuevo cliente</span>
+            <span className="sm:hidden">Nuevo</span>
+          </button>
+        }
+      />
 
       {(today.length > 0 || hidden.length > 0) && (
         <section aria-label="Para hoy" className="border-t-2 border-text-primary pt-4">

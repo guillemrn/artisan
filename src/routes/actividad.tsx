@@ -1,7 +1,8 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Activity, Receipt, CheckCircle2, Clock, Search } from "lucide-react";
+import { Activity, Receipt, CheckCircle2, Clock, Search } from "lucide-react";
 import { formatMXN } from "@/lib/artisan-data";
 import { useArtisan } from "@/lib/artisan-store";
 import { DataLoadError, DataLoadSkeleton } from "@/components/artisan/DataLoadState";
@@ -14,7 +15,6 @@ export const Route = createFileRoute("/actividad")({
 type StatusFilter = "Todos" | "Entregado" | "Pendiente";
 
 function Actividad() {
-  const navigate = useNavigate();
   const { sales, isLoading, loadError } = useArtisan();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("Todos");
@@ -58,21 +58,12 @@ function Actividad() {
 
   return (
     <Page>
-      {/* HEADER WITH BACK BUTTON */}
-      <div className="flex items-center gap-3 mb-6">
-        <button
-          onClick={() => navigate({ to: "/ajustes" })}
-          className="grid h-10 w-10 place-items-center rounded-full bg-white border border-border shadow-sm text-text-primary hover:bg-gray-50 transition"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div>
-          <h1 className="text-[20px] font-bold leading-tight text-text-primary">
-            Actividad reciente
-          </h1>
-          <p className="text-[13px] text-text-muted">Historial de eventos y movimientos</p>
-        </div>
-      </div>
+      <PageHeader
+        back={{ to: "/ajustes", label: "Ajustes" }}
+        title="Actividad"
+        subtitle="Todo lo que se registró, cobró o canceló."
+        className="mb-6"
+      />
 
       {/* FILTROS DE BÚSQUEDA Y ESTADO */}
       <div className="flex flex-col sm:flex-row gap-3 mb-5">

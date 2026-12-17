@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   Activity,
@@ -292,14 +293,10 @@ function Ajustes() {
 
   return (
     <Page width="form">
-      <header>
-        <h1 className="font-display text-[30px] font-bold leading-tight text-text-primary">
-          Ajustes
-        </h1>
-        <p className="mt-1 max-w-[58ch] text-[14px] leading-6 text-text-secondary">
-          Administra la información de tu negocio, tu cuenta y tus datos.
-        </p>
-      </header>
+      <PageHeader
+        title="Ajustes"
+        subtitle="Administra la información de tu negocio, tu cuenta y tus datos."
+      />
 
       <div className="mt-8 grid items-start gap-x-10 gap-y-9 lg:grid-cols-2">
         <section>

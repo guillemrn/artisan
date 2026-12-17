@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
-import { useEffect, useMemo, useState } from "react";
+import { PageHeader } from "@/components/ui/page-header";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { clsx } from "clsx";
 import {
   CaretRightIcon,
   MagnifyingGlassIcon,
@@ -20,7 +22,23 @@ export const Route = createFileRoute("/productos")({
   component: Productos,
 });
 
-type Stats = { units: number; collected: number };
+type Stats = { units: number; collected: number; monthUnits: number };
+type Sort = "mes" | "deja" | "nombre";
+
+const MONTHS = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
 
 function Productos() {
   const { products, sales, addProduct, inventoryEnabled, isLoading, loadError } = useArtisan();
@@ -38,12 +56,17 @@ function Productos() {
     }
   }, []);
 
+  const [sort, setSort] = useState<Sort>("mes");
   const stats = useMemo(() => {
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const map = new Map<string, Stats>();
     for (const sale of sales) {
+      const thisMonth = sale.createdAt >= monthStart;
       for (const item of sale.items) {
-        const row = map.get(item.productId) ?? { units: 0, collected: 0 };
+        const row = map.get(item.productId) ?? { units: 0, collected: 0, monthUnits: 0 };
         row.units += item.qty;
+        if (thisMonth) row.monthUnits += item.qty;
         if (sale.payment !== "Cortesía") row.collected += item.qty * item.unitPrice;
         map.set(item.productId, row);
       }
@@ -51,97 +74,240 @@ function Productos() {
     return map;
   }, [sales]);
 
-  const filtered = products.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
   const missingCost = products.filter((p) => p.needsCost).length;
   const editing = products.find((p) => p.id === editingId) ?? null;
+  const perUnit = (p: Product) => (p.needsCost ? null : p.publicPrice - p.cost);
+
+  const summary = useMemo(() => {
+    let top: Product | null = null;
+    let best: Product | null = null;
+    let idle = 0;
+    for (const p of products) {
+      const m = stats.get(p.id)?.monthUnits ?? 0;
+      if (m > 0 && (!top || m > (stats.get(top.id)?.monthUnits ?? 0))) top = p;
+      if (m === 0) idle += 1;
+      const u = perUnit(p);
+      if (u !== null && (!best || u > (perUnit(best) ?? 0))) best = p;
+    }
+    return { top, best, idle };
+  }, [products, stats]);
+
+  const rows = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const list = products.filter((p) => p.name.toLowerCase().includes(term));
+    const m = (p: Product) => stats.get(p.id)?.monthUnits ?? 0;
+    if (sort === "mes")
+      list.sort(
+        (a, b) => m(b) - m(a) || (stats.get(b.id)?.units ?? 0) - (stats.get(a.id)?.units ?? 0),
+      );
+    else if (sort === "deja") list.sort((a, b) => (perUnit(b) ?? -1) - (perUnit(a) ?? -1));
+    else list.sort((a, b) => a.name.localeCompare(b.name, "es"));
+    return list;
+  }, [products, stats, q, sort]);
+  const showStock = inventoryEnabled && products.some((p) => tracksStock(p));
 
   if (loadError) return <DataLoadError message={loadError} />;
   if (isLoading) return <DataLoadSkeleton variant="list" title="Cargando productos" />;
 
-  return (
-    <Page>
-      <header className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[28px] font-black tracking-[-0.02em]">Productos</h1>
-          <p className="mt-0.5 text-[14px] text-text-muted">
-            {products.length === 0
-              ? "Se agregan solos cuando vendes."
-              : `${products.length} ${products.length === 1 ? "producto" : "productos"}${
-                  missingCost ? ` · ${missingCost} sin costo` : ""
-                }`}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowAddForm(true)}
-          className={buttonClass({ variant: "secondary", size: "md" })}
-        >
-          <PlusIcon weight="bold" className="h-4 w-4" />
-          Nuevo
-        </button>
-      </header>
+  const month = MONTHS[new Date().getMonth()];
+  const ROW = clsx(
+    "grid items-center gap-3 grid-cols-[minmax(0,1fr)_auto_16px] md:gap-4",
+    showStock
+      ? "md:grid-cols-[minmax(0,2fr)_100px_150px_120px_110px_90px_16px]"
+      : "md:grid-cols-[minmax(0,2fr)_100px_150px_120px_110px_16px]",
+  );
+  const HEAD = "text-[11px] font-bold uppercase tracking-[0.08em] text-text-muted";
 
-      {products.length > 6 && (
-        <label className="relative mt-5 block">
-          <span className="sr-only">Buscar producto</span>
-          <MagnifyingGlassIcon
-            weight="bold"
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
-          />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar producto"
-            className="h-12 w-full rounded-md border border-border bg-surface pl-10 pr-3 text-[16px] outline-none focus:border-text-primary focus:ring-3 focus:ring-cta/25"
-          />
-        </label>
-      )}
+  return (
+    <Page className="space-y-6">
+      <PageHeader
+        title="Productos"
+        subtitle="Lo que vendes, cuánto te deja cada pieza y qué se mueve."
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowAddForm(true)}
+            className={buttonClass({ variant: "primary", size: "md", className: "shrink-0" })}
+          >
+            <PlusIcon weight="bold" className="h-4 w-4" />
+            <span className="hidden sm:inline">Nuevo producto</span>
+            <span className="sm:hidden">Nuevo</span>
+          </button>
+        }
+      />
 
       {products.length === 0 ? (
-        <div className="mt-6 border-t-2 border-primary pt-5">
+        <div className="border-t-2 border-text-primary pt-5">
           <p className="text-[16px] font-bold">Todavía no tienes productos</p>
           <p className="mt-1 max-w-[480px] text-[14px] text-text-secondary">
             Cuando registres una venta y escribas lo que vendiste, se guarda aquí. Si prefieres
-            armar tu catálogo antes, usa “Nuevo”.
+            armar tu catálogo antes, usa “Nuevo producto”.
           </p>
         </div>
       ) : (
-        <ul className="mt-5 border-t-2 border-primary">
-          {filtered.map((p) => {
-            const st = stats.get(p.id);
-            const perUnit = p.publicPrice - p.cost;
-            const parts = [formatMXN(p.publicPrice)];
-            if (!p.needsCost) parts.push(`te deja ${formatMXN(perUnit)} c/u`);
-            parts.push(
-              st?.units
-                ? `${st.units} ${st.units === 1 ? "vendido" : "vendidos"}`
-                : "sin ventas aún",
-            );
-            if (inventoryEnabled && tracksStock(p)) parts.push(`quedan ${p.stock}`);
-            return (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  onClick={() => setEditingId(p.id)}
-                  className="flex min-h-[64px] w-full items-center gap-3 border-b border-border-soft py-3 text-left transition hover:bg-surface-2"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-bold">{p.name}</span>
-                    <span className="block truncate text-[13px] text-text-muted tabular-nums">
-                      {parts.join(" · ")}
-                    </span>
-                  </span>
-                  {p.needsCost && (
-                    <span className="shrink-0 rounded-sm bg-warning-bg px-2 py-0.5 text-[12px] font-semibold text-warning">
-                      Falta el costo
-                    </span>
-                  )}
-                  <CaretRightIcon weight="bold" className="h-4 w-4 shrink-0 text-text-muted" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <section
+            aria-label="Resumen de productos"
+            className="grid grid-cols-2 border-y border-border border-t-text-primary [border-top-width:2px] lg:grid-cols-4"
+          >
+            <SummaryCell label="Productos" value={String(products.length)}>
+              {missingCost > 0 ? (
+                <span className="font-semibold text-warning">{missingCost} sin costo</span>
+              ) : (
+                "Todos con costo"
+              )}
+            </SummaryCell>
+            <SummaryCell
+              label={`Lo que más vendes en ${month}`}
+              value={summary.top?.name ?? "—"}
+              small
+              className="border-l border-border"
+            >
+              {summary.top
+                ? `${stats.get(summary.top.id)?.monthUnits ?? 0} piezas`
+                : "Sin ventas este mes"}
+            </SummaryCell>
+            <SummaryCell
+              label="Te deja más por pieza"
+              value={summary.best?.name ?? "—"}
+              small
+              className="border-t border-border pl-0 lg:border-l lg:border-t-0 lg:pl-5"
+            >
+              {summary.best ? `${formatMXN(perUnit(summary.best) ?? 0)} c/u` : "Agrega costos"}
+            </SummaryCell>
+            <SummaryCell
+              label={`Sin venderse en ${month}`}
+              value={String(summary.idle)}
+              className="border-l border-t border-border lg:border-t-0"
+            >
+              {summary.idle === 1 ? "producto" : "productos"}
+            </SummaryCell>
+          </section>
+
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <label className="flex h-11 flex-1 items-center gap-2 rounded-md border border-border bg-surface px-3 focus-within:border-text-primary">
+              <MagnifyingGlassIcon className="h-4 w-4 text-text-muted" aria-hidden />
+              <span className="sr-only">Buscar producto</span>
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Busca un producto"
+                className="h-full w-full bg-transparent text-[14px] outline-none"
+              />
+            </label>
+            <label className="flex h-11 items-center gap-2 rounded-md border border-border bg-surface px-3 text-[14px] font-semibold">
+              <span className="text-text-secondary">Ordenar:</span>
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as Sort)}
+                className="h-full bg-transparent font-semibold outline-none"
+              >
+                <option value="mes">Lo más vendido este mes</option>
+                <option value="deja">Lo que más te deja</option>
+                <option value="nombre">Nombre</option>
+              </select>
+            </label>
+          </div>
+
+          {rows.length === 0 ? (
+            <p className="rounded-lg bg-surface-2 px-4 py-6 text-[15px] text-text-muted">
+              No encontramos “{q}”.
+            </p>
+          ) : (
+            <div>
+              <div className={clsx(ROW, "border-b border-border pb-2")}>
+                <span className={HEAD}>Producto</span>
+                <span className={clsx(HEAD, "hidden text-right md:block")}>Precio</span>
+                <span className={clsx(HEAD, "hidden text-right md:block")}>Te deja c/u</span>
+                <span className={clsx(HEAD, "hidden text-right md:block")}>Este mes</span>
+                <span className={clsx(HEAD, "hidden text-right md:block")}>En total</span>
+                {showStock && (
+                  <span className={clsx(HEAD, "hidden text-right md:block")}>Quedan</span>
+                )}
+                <span className={clsx(HEAD, "text-right md:hidden")}>Este mes</span>
+                <span />
+              </div>
+              <ul>
+                {rows.map((p) => {
+                  const st = stats.get(p.id);
+                  const u = perUnit(p);
+                  const margin =
+                    u !== null && p.publicPrice > 0 ? Math.round((u / p.publicPrice) * 100) : null;
+                  return (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(p.id)}
+                        className={clsx(
+                          ROW,
+                          "group w-full border-b border-border-soft py-3 text-left tabular-nums transition hover:bg-surface-2 md:py-4",
+                        )}
+                      >
+                        <span className="min-w-0">
+                          <span className="flex items-center gap-2">
+                            <span className="truncate text-[15px] font-bold">{p.name}</span>
+                            {p.needsCost && (
+                              <span className="shrink-0 rounded-sm bg-warning-bg px-2 py-0.5 text-[12px] font-semibold text-warning">
+                                Falta el costo
+                              </span>
+                            )}
+                          </span>
+                          <span className="block truncate text-[13px] text-text-muted md:hidden">
+                            {formatMXN(p.publicPrice)}
+                            {u !== null && ` · te deja ${formatMXN(u)} c/u`}
+                            {` · ${st?.units ?? 0} en total`}
+                          </span>
+                        </span>
+                        <span className="hidden text-right text-[14px] text-text-secondary md:block">
+                          {formatMXN(p.publicPrice)}
+                        </span>
+                        <span className="hidden text-right text-[15px] font-bold md:block">
+                          {u === null ? (
+                            <span className="font-normal text-text-muted">—</span>
+                          ) : (
+                            <>
+                              {formatMXN(u)}{" "}
+                              <span className="text-[13px] font-normal text-text-muted">
+                                {margin}%
+                              </span>
+                            </>
+                          )}
+                        </span>
+                        <span className="hidden text-right text-[15px] font-bold md:block">
+                          {st?.monthUnits ? (
+                            st.monthUnits
+                          ) : (
+                            <span className="font-normal text-text-muted">0</span>
+                          )}
+                        </span>
+                        <span className="hidden text-right text-[14px] text-text-secondary md:block">
+                          {st?.units ?? 0}
+                        </span>
+                        {showStock && (
+                          <span className="hidden text-right text-[14px] text-text-secondary md:block">
+                            {tracksStock(p) ? p.stock : "—"}
+                          </span>
+                        )}
+                        <span className="text-right text-[15px] font-bold md:hidden">
+                          {st?.monthUnits ?? 0}
+                        </span>
+                        <CaretRightIcon
+                          weight="bold"
+                          className="h-4 w-4 text-text-muted transition group-hover:translate-x-0.5 group-hover:text-text-primary"
+                          aria-hidden
+                        />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-4 text-[13px] text-text-muted">
+                “Te deja” es tu precio al público menos lo que te cuesta hacerlo. Toca un producto
+                para cambiar precio o costo.
+              </p>
+            </div>
+          )}
+        </>
       )}
 
       {editing && (
@@ -156,8 +322,38 @@ function Productos() {
       {showAddForm && (
         <ProductCreationFlow onClose={() => setShowAddForm(false)} onCreate={addProduct} />
       )}
-      <div className="h-28 md:h-8" />
+      <div className="h-20 md:h-4" />
     </Page>
+  );
+}
+
+function SummaryCell({
+  label,
+  value,
+  small,
+  className,
+  children,
+}: {
+  label: string;
+  value: string;
+  small?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={clsx("min-w-0 px-4 py-4 first:pl-0 lg:px-5", className)}>
+      <p className="text-[13px] text-text-secondary">{label}</p>
+      <p
+        className={clsx(
+          "mt-0.5 truncate font-display font-black leading-tight tracking-[-0.02em] tabular-nums",
+          small ? "text-[20px] md:text-[22px]" : "text-[26px] md:text-[30px]",
+        )}
+        title={value}
+      >
+        {value}
+      </p>
+      <p className="mt-0.5 text-[13px] text-text-muted">{children}</p>
+    </div>
   );
 }
 
