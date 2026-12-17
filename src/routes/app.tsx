@@ -816,7 +816,7 @@ function Home() {
 
       {/*
         Dos columnas parejas en escritorio y las ventas a todo lo ancho al final.
-        En el celular primero lo accionable: cobrado, meta y ventas; luego el análisis.
+        En el celular: cobrado y meta primero, luego el análisis y las ventas al final.
       */}
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
         <div className="order-1">
@@ -827,10 +827,10 @@ function Home() {
             todayLabel={weekCollected.todayLabel}
           />
         </div>
-        <div className="order-4 lg:order-2">
+        <div className="order-3 lg:order-2">
           <ReturnsByClient rows={returnsByClient} />
         </div>
-        <div className="order-5 lg:order-3">
+        <div className="order-4 lg:order-3">
           <TopMovers products={productMovers} clients={clientMovers} />
         </div>
         <div className="order-2 lg:order-4">
@@ -842,7 +842,7 @@ function Home() {
             onSave={saveMonthGoal}
           />
         </div>
-        <div className="order-3 lg:order-5 lg:col-span-2">
+        <div className="order-5 lg:col-span-2">
           <RecentSales
             sales={historyFilteredSales.slice(0, 8)}
             total={historyFilteredSales.length}
