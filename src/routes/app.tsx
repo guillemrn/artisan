@@ -113,8 +113,7 @@ function isDateInPeriod(
 function Home() {
   const { user } = useAuth();
 
-  const { sales, products, clients, updateProduct, isLoading, loadError } =
-    useArtisan();
+  const { sales, products, clients, updateProduct, isLoading, loadError } = useArtisan();
   const saleDrawer = useSaleDrawer();
 
   // Solo los productos que llevan inventario aparecen en "Agregar inventario".
@@ -567,18 +566,22 @@ function Home() {
         row.soldAmount += getSaleItemRevenue(item, sale.payment);
       });
     });
-    return Object.values(map)
-      .filter((row) => row.mermaCost > 0)
-      // Primero las tiendas con venta (porcentaje real); las de "solo cambios" al final.
-      .sort((a, b) => {
-        if (!a.soldAmount !== !b.soldAmount) return a.soldAmount ? -1 : 1;
-        return b.mermaCost / (b.soldAmount || 1) - a.mermaCost / (a.soldAmount || 1);
-      })
-      .slice(0, 4);
+    return (
+      Object.values(map)
+        .filter((row) => row.mermaCost > 0)
+        // Primero las tiendas con venta (porcentaje real); las de "solo cambios" al final.
+        .sort((a, b) => {
+          if (!a.soldAmount !== !b.soldAmount) return a.soldAmount ? -1 : 1;
+          return b.mermaCost / (b.soldAmount || 1) - a.mermaCost / (a.soldAmount || 1);
+        })
+        .slice(0, 4)
+    );
   }, [fullyFilteredSales, productFilter]);
 
   const hasMerma = kpiData.mermaCostTotal > 0;
-  const headlineAmount = hasMerma ? kpiData.profitTotal - kpiData.mermaCostTotal : kpiData.profitTotal;
+  const headlineAmount = hasMerma
+    ? kpiData.profitTotal - kpiData.mermaCostTotal
+    : kpiData.profitTotal;
   const headlineMargin =
     kpiData.salesTotal > 0 ? Math.round((headlineAmount / kpiData.salesTotal) * 100) : 0;
 
@@ -613,7 +616,7 @@ function Home() {
       {csvOpen && <CSVSheet onClose={() => setCsvOpen(false)} />}
 
       {/* Dashboard Header */}
-      <section className="space-y-4">
+      <section className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
           <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-text-muted">
             <span className="sm:hidden">
@@ -628,7 +631,7 @@ function Home() {
           </h1>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
           <PeriodPicker
             value={timeFilter}
             range={dateRange}
@@ -797,7 +800,10 @@ function Home() {
           <TopMovers products={productMovers} clients={clientMovers} />
         </div>
         <div className="order-2 lg:order-4">
-          <RecentSales sales={historyFilteredSales.slice(0, 5)} total={historyFilteredSales.length} />
+          <RecentSales
+            sales={historyFilteredSales.slice(0, 5)}
+            total={historyFilteredSales.length}
+          />
         </div>
       </div>
 
