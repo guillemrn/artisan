@@ -537,12 +537,29 @@ html[data-cookie-banner="visible"] .auth-shell-content {
 /* Con el panel de venta abierto en pantallas anchas, el contenido se recorre para que
    la lista siga visible y se pueda tocar otra fila. */
 @media (min-width: 1024px) {
+  .app-main { transition: padding-right 340ms cubic-bezier(0.22, 1, 0.36, 1); }
   html.drawer-open .app-main { padding-right: calc(440px + 2.5rem); }
 }
-@keyframes drawerIn { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-.drawer-panel[data-state="open"] { animation: drawerIn 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* Panel de venta: entra deslizándose desde la orilla y sale igual, más rápido. */
+@keyframes drawerIn { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes drawerOut { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes drawerSwap { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.drawer-panel[data-state="open"] { animation: drawerIn 340ms cubic-bezier(0.22, 1, 0.36, 1); }
+.drawer-panel[data-state="closed"] { animation: drawerOut 220ms cubic-bezier(0.4, 0, 1, 1); }
+.drawer-swap { animation: drawerSwap 180ms ease-out; }
+/* Salidas de modales y hojas (Radix espera a que termine la animación para desmontar). */
+@keyframes modalOverlayOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes modalSheetOut { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes modalDialogOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.modal-overlay[data-state="closed"] { animation: modalOverlayOut 180ms ease-in; }
+.modal-content[data-state="closed"] { animation: modalSheetOut 200ms cubic-bezier(0.4, 0, 1, 1); }
+@media (min-width: 768px) {
+  .modal-content[data-state="closed"] { animation: modalDialogOut 150ms ease-in; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .modal-overlay[data-state="open"],
-  .modal-content[data-state="open"],
-  .drawer-panel[data-state="open"] { animation: none; }
+  .modal-overlay[data-state],
+  .modal-content[data-state],
+  .drawer-panel[data-state],
+  .drawer-swap { animation: none; }
+  .app-main { transition: none; }
 }

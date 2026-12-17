@@ -51,29 +51,36 @@ export function useSaleDrawer() {
 
 export function SaleDrawerProvider({ children }: { children: ReactNode }) {
   const [ids, setIds] = useState<string[]>([]);
+  // activeId se conserva al cerrar para que el panel salga con su contenido (animación de salida).
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<OpenOptions>({});
 
   const openSale = useCallback((saleId: string, list?: string[], opts?: OpenOptions) => {
     setIds(list && list.includes(saleId) ? list : [saleId]);
     setActiveId(saleId);
     setOptions(opts ?? {});
+    setOpen(true);
   }, []);
 
-  const close = useCallback(() => setActiveId(null), []);
+  const close = useCallback(() => setOpen(false), []);
 
-  const value = useMemo(() => ({ openSale, activeId }), [openSale, activeId]);
+  const value = useMemo(
+    () => ({ openSale, activeId: open ? activeId : null }),
+    [openSale, activeId, open],
+  );
 
   useEffect(() => {
-    document.documentElement.classList.toggle("drawer-open", Boolean(activeId));
+    document.documentElement.classList.toggle("drawer-open", open);
     return () => document.documentElement.classList.remove("drawer-open");
-  }, [activeId]);
+  }, [open]);
 
   return (
     <SaleDrawerContext.Provider value={value}>
       {children}
       {activeId && (
         <SaleDrawer
+          open={open}
           ids={ids}
           activeId={activeId}
           advanceOnSettle={Boolean(options.advanceOnSettle)}
@@ -82,7 +89,8 @@ export function SaleDrawerProvider({ children }: { children: ReactNode }) {
             const index = ids.indexOf(id);
             const rest = ids.filter((x) => x !== id);
             setIds(rest);
-            setActiveId(rest.length ? rest[Math.min(index, rest.length - 1)] : null);
+            if (rest.length) setActiveId(rest[Math.min(index, rest.length - 1)]);
+            else setOpen(false);
           }}
           onClose={close}
         />
@@ -92,6 +100,7 @@ export function SaleDrawerProvider({ children }: { children: ReactNode }) {
 }
 
 function SaleDrawer({
+  open,
   ids,
   activeId,
   advanceOnSettle,
@@ -99,6 +108,7 @@ function SaleDrawer({
   onRemove,
   onClose,
 }: {
+  open: boolean;
   ids: string[];
   activeId: string;
   advanceOnSettle: boolean;
@@ -122,6 +132,7 @@ function SaleDrawer({
 
   // Flechas del teclado: ← ↑ anterior, → ↓ siguiente (no mientras se escribe o se cobra).
   useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (cobrarSale || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
@@ -136,12 +147,12 @@ function SaleDrawer({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [prevId, nextId, cobrarSale, onNavigate]);
+  }, [open, prevId, nextId, cobrarSale, onNavigate]);
 
   // Si la venta ya no existe (p. ej. se canceló en otra pantalla), cerramos.
   useEffect(() => {
-    if (!sale) onClose();
-  }, [sale, onClose]);
+    if (!sale && open) onClose();
+  }, [sale, open, onClose]);
 
   if (!sale) return null;
 
@@ -159,7 +170,7 @@ function SaleDrawer({
   return (
     <>
       <DialogPrimitive.Root
-        open
+        open={open}
         modal={!isDesktop}
         onOpenChange={(open) => {
           if (!open && !cobrarSale) onClose();
@@ -221,6 +232,8 @@ function SaleDrawer({
               </DialogPrimitive.Close>
             </div>
 
+            {/* Al cambiar de nota, el contenido entra con un fundido corto. */}
+            <div key={sale.id} className="drawer-swap flex min-h-0 flex-1 flex-col">
             {/* Resumen */}
             <dl className="grid grid-cols-3 border-b border-border px-5 py-3 md:px-6">
               <div>
@@ -260,6 +273,7 @@ function SaleDrawer({
                 businessLine={businessLine}
                 className="mx-auto"
               />
+            </div>
             </div>
 
             {/* Acciones */}
