@@ -501,7 +501,7 @@ function LandingPage() {
               damos 14 días de Pro para probarlo, sin tarjeta.
             </p>
 
-            <div className="mt-10 grid items-start gap-5 lg:grid-cols-3">
+            <div className="mt-10 grid items-start gap-5 lg:grid-cols-3 lg:items-stretch">
               {PLANS.map((plan) => (
                 <PlanCard
                   key={plan.name}
@@ -631,7 +631,7 @@ function PlanCard({ plan, cta }: { plan: Plan; cta: ReactNode }) {
   return (
     <div
       className={`relative flex flex-col gap-5 rounded-lg bg-surface p-6 ${
-        plan.featured ? "border-2 border-text-primary" : "border border-border"
+        plan.featured ? "border-2 border-cta" : "border border-border"
       }`}
     >
       {plan.tag && (

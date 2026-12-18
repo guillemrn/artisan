@@ -125,7 +125,7 @@ function Planes() {
         <p className="rounded-lg bg-surface-2 px-4 py-3.5 text-[15px] leading-snug">{notice}</p>
       )}
 
-      <div className="grid items-start gap-5 pt-2 lg:grid-cols-3">
+      <div className="grid items-start gap-5 pt-2 lg:grid-cols-3 lg:items-stretch">
         <PlanCard
           title="Gratis"
           description="Para dejar la libreta y el Excel."
@@ -287,7 +287,7 @@ function PlanCard({
     <section
       className={clsx(
         "relative flex flex-col gap-5 rounded-lg p-6",
-        featured ? "border-2 border-text-primary bg-surface" : "border border-border",
+        featured ? "border-2 border-cta bg-surface" : "border border-border",
         muted ? "bg-surface-2" : "bg-surface",
       )}
     >
