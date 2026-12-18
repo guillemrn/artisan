@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
+import { usePlanGate } from "@/components/plans/PlanGate";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
 import {
@@ -41,7 +42,9 @@ const MONTHS = [
 ];
 
 function Productos() {
-  const { products, sales, addProduct, inventoryEnabled, isLoading, loadError } = useArtisan();
+  const { products, sales, addProduct, inventoryEnabled, isLoading, loadError, canAdd } =
+    useArtisan();
+  const gate = usePlanGate();
   const [q, setQ] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -126,7 +129,7 @@ function Productos() {
         actions={
           <button
             type="button"
-            onClick={() => setShowAddForm(true)}
+            onClick={() => (canAdd.product ? setShowAddForm(true) : gate.open("products"))}
             className={buttonClass({ variant: "primary", size: "md", className: "shrink-0" })}
           >
             <PlusIcon weight="bold" className="h-4 w-4" />

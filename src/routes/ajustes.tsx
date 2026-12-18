@@ -9,6 +9,7 @@ import { PAGE_TITLE } from "@/components/ui/page-header";
 import { Modal } from "@/components/ui/modal";
 import { buttonClass } from "@/components/ui/button-styles";
 import { TicketCard } from "@/components/sales/TicketCard";
+import { usePlanGate } from "@/components/plans/PlanGate";
 import { useAuth } from "@/core/auth/auth-context";
 import { supabase } from "@/core/supabase/client";
 import { useArtisan } from "@/lib/artisan-store";
@@ -17,6 +18,9 @@ import { formatMXN, isWalkInClient, USER_NAME, type Sale } from "@/lib/artisan-d
 import { exportClientsCSV, exportProductsCSV, exportSalesCSV } from "@/lib/csv";
 import { parseGoal } from "@/lib/month-goal";
 import { useAlertPrefs } from "@/lib/use-alert-prefs";
+import { FREE_LIMITS } from "@/lib/plans";
+import { usePlan } from "@/lib/use-plan";
+import { openBillingPortal } from "@/lib/billing";
 import { DEFAULT_TICKET_MESSAGE, useTicketBranding } from "@/lib/use-ticket-branding";
 
 export const Route = createFileRoute("/ajustes")({
@@ -25,8 +29,6 @@ export const Route = createFileRoute("/ajustes")({
 });
 
 const SUPPORT_EMAIL = "hola@guillermoml.com";
-/** Límites del plan Gratis (salen en enero). */
-const FREE_LIMITS = { products: 25, stores: 3 };
 
 type SectionId = "negocio" | "plan" | "vendes" | "avisos" | "datos" | "cuenta" | "ayuda";
 const SECTION_IDS: SectionId[] = [
@@ -56,6 +58,7 @@ function Ajustes() {
   const { products, clients, inventoryEnabled } = useArtisan();
   const branding = useTicketBranding();
   const alerts = useAlertPrefs();
+  const plan = usePlan();
   // En celular empieza en la lista; en escritorio siempre hay una sección abierta.
   const [open, setOpen] = useState<SectionId | null>(initialSection);
   const active = open ?? "negocio";
@@ -79,7 +82,19 @@ function Ajustes() {
         .join(" · "),
       warn: !branding.phone,
     },
-    { id: "plan", title: "Tu plan", summary: "Gratis · Pro sale en enero" },
+    {
+      id: "plan",
+      title: "Tu plan",
+      summary:
+        plan.access === "paid"
+          ? `Pro${plan.subscription?.founder ? " · precio fundador" : ""}`
+          : plan.access === "trial"
+            ? `Pro de prueba · ${plan.trialDaysLeft === 1 ? "queda 1 día" : `quedan ${plan.trialDaysLeft} días`}`
+            : plan.access === "prelaunch"
+              ? "Gratis · Pro sale el 12 de enero"
+              : "Gratis",
+      warn: plan.access === "trial" && plan.trialDaysLeft <= 3,
+    },
     {
       id: "vendes",
       title: "Cómo vendes",
@@ -420,34 +435,96 @@ function Usage({ label, used, limit }: { label: string; used: number; limit: num
   );
 }
 
+const longDate = (d: Date | string) =>
+  new Date(d).toLocaleDateString("es-MX", { day: "numeric", month: "long" });
+
 function PlanSection({ products, stores }: { products: number; stores: number }) {
+  const plan = usePlan();
+  const [opening, setOpening] = useState(false);
+  const sub = plan.subscription;
+  const head =
+    plan.access === "paid"
+      ? {
+          title: "Tienes Pro",
+          subtitle: sub?.current_period_end
+            ? sub.cancel_at_period_end || sub.status === "canceled"
+              ? `Pro sigue activo hasta el ${longDate(sub.current_period_end)}. Después pasas a Gratis, sin perder nada.`
+              : `${sub.founder ? "Precio fundador. " : ""}Se renueva el ${longDate(sub.current_period_end)}.`
+            : "Gracias por apoyar a Grofit.",
+        }
+      : plan.access === "trial"
+        ? {
+            title: "Tienes Pro de prueba",
+            subtitle: `Te ${plan.trialDaysLeft === 1 ? "queda 1 día" : `quedan ${plan.trialDaysLeft} días`}. Después pasas a Gratis, sin perder tus ventas.`,
+          }
+        : plan.access === "prelaunch"
+          ? {
+              title: "Tu plan: Gratis",
+              subtitle:
+                "Los planes salen el 12 de enero. Ese día te damos 14 días de Pro para probarlo, sin tarjeta.",
+            }
+          : {
+              title: "Tu plan: Gratis",
+              subtitle: "Vendes sin límite. Pro te da todo tu historial y sin topes.",
+            };
+
+  const portal = async () => {
+    setOpening(true);
+    const error = await openBillingPortal();
+    setOpening(false);
+    if (error) toast.error(error);
+  };
+
   return (
     <div>
-      <PanelHeader
-        title="Tu plan: Gratis"
-        subtitle="Pro sale en enero. Te daremos 14 días para probarlo, sin tarjeta."
-      />
-      <div className="mt-6 grid gap-6 border-b border-border pb-6 md:grid-cols-2 md:gap-10">
-        <Usage label="Productos" used={products} limit={FREE_LIMITS.products} />
-        <div className="flex flex-col gap-2">
-          <Usage label="Tiendas" used={stores} limit={FREE_LIMITS.stores} />
-          {stores > FREE_LIMITS.stores && (
-            <p className="text-[13px] text-text-secondary">
-              Con Gratis sigues vendiéndoles a tus {stores} tiendas. Para agregar otra vas a
-              necesitar Pro.
-            </p>
-          )}
-        </div>
+      <PanelHeader title={head.title} subtitle={head.subtitle} />
+      {plan.access !== "paid" && (
+        <>
+          <div className="mt-6 grid gap-6 border-b border-border pb-6 md:grid-cols-2 md:gap-10">
+            <Usage label="Productos" used={products} limit={FREE_LIMITS.products} />
+            <div className="flex flex-col gap-2">
+              <Usage label="Tiendas" used={stores} limit={FREE_LIMITS.stores} />
+              {stores > FREE_LIMITS.stores && (
+                <p className="text-[13px] text-text-secondary">
+                  Con Gratis sigues vendiéndoles a tus {stores} tiendas. Para agregar otra vas a
+                  necesitar Pro.
+                </p>
+              )}
+            </div>
+          </div>
+          <p className="mt-4 text-[14px] text-text-secondary">
+            {plan.access === "free"
+              ? "Así va tu uso de Gratis."
+              : "Estos son los límites de Gratis. Mientras tengas Pro no aplican."}
+          </p>
+        </>
+      )}
+      <div className="mt-5 flex flex-wrap gap-2">
+        {plan.access === "paid" ? (
+          <button
+            type="button"
+            onClick={portal}
+            disabled={opening}
+            className={buttonClass({ variant: "secondary", size: "md" })}
+          >
+            {opening ? "Abriendo…" : "Administrar pago y factura"}
+          </button>
+        ) : (
+          <Link
+            to="/planes"
+            className={buttonClass({
+              variant: plan.access === "prelaunch" ? "secondary" : "cta",
+              size: "md",
+            })}
+          >
+            {plan.access === "trial"
+              ? "Quedarme con Pro"
+              : plan.access === "free"
+                ? "Pasar a Pro"
+                : "Ver planes"}
+          </Link>
+        )}
       </div>
-      <p className="mt-4 text-[14px] text-text-secondary">
-        Los límites de Gratis empiezan cuando salgan los planes. Hoy todo sigue igual.
-      </p>
-      <a
-        href="/#precios"
-        className={buttonClass({ variant: "secondary", size: "md", className: "mt-5" })}
-      >
-        Ver planes y precios
-      </a>
     </div>
   );
 }
@@ -616,6 +693,7 @@ function AlertsSection() {
 function DataSection() {
   const { user, isDemo } = useAuth();
   const { sales, clients, products } = useArtisan();
+  const gate = usePlanGate();
   const [exporting, setExporting] = useState(false);
 
   const backup = async () => {
@@ -655,13 +733,25 @@ function DataSection() {
         description="Un archivo por tipo, se abre en Excel o Google Sheets."
       >
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => exportSalesCSV(sales)} className={csvButton}>
+          <button
+            type="button"
+            onClick={() => gate.require("export") && exportSalesCSV(sales)}
+            className={csvButton}
+          >
             Ventas
           </button>
-          <button type="button" onClick={() => exportClientsCSV(clients)} className={csvButton}>
+          <button
+            type="button"
+            onClick={() => gate.require("export") && exportClientsCSV(clients)}
+            className={csvButton}
+          >
             Clientes
           </button>
-          <button type="button" onClick={() => exportProductsCSV(products)} className={csvButton}>
+          <button
+            type="button"
+            onClick={() => gate.require("export") && exportProductsCSV(products)}
+            className={csvButton}
+          >
             Productos
           </button>
         </div>

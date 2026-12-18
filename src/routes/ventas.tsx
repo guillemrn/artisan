@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
+import { HistoryNotice } from "@/components/plans/HistoryNotice";
 import { useMemo, useState } from "react";
 import {
   ArrowsLeftRightIcon,
@@ -180,6 +181,8 @@ function VentasPage() {
         title="Ventas"
         subtitle="Tu libreta, día por día. Toca una venta para ver su ticket o cobrarla."
       />
+
+      <HistoryNotice />
 
       {/* Resumen del periodo */}
       <section

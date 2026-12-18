@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
+import { TrialNotice } from "@/components/plans/TrialNotice";
+import { HistoryNotice } from "@/components/plans/HistoryNotice";
+import { ProTeaser } from "@/components/plans/ProTeaser";
+import { usePlan } from "@/lib/use-plan";
 import { useRef, useState, useMemo, useEffect } from "react";
 import {
   CalendarBlankIcon,
@@ -118,6 +122,7 @@ function Home() {
   const { user, updateProfile } = useAuth();
 
   const { sales, products, clients, updateProduct, isLoading, loadError } = useArtisan();
+  const plan = usePlan();
   const saleDrawer = useSaleDrawer();
 
   // Solo los productos que llevan inventario aparecen en "Agregar inventario".
@@ -705,6 +710,9 @@ function Home() {
         }
       />
 
+      <TrialNotice />
+      <HistoryNotice />
+
       {/* Resultado: ganancia bruta y cómo se forma */}
       <section
         aria-label="Resultado del periodo"
@@ -828,7 +836,15 @@ function Home() {
           />
         </div>
         <div className="order-3 lg:order-2">
-          <ReturnsByClient rows={returnsByClient} />
+          {plan.isPro ? (
+            <ReturnsByClient rows={returnsByClient} />
+          ) : (
+            <ProTeaser
+              title="Dónde te regresan producto"
+              body="Con Pro ves qué tienda te regresa más y cuánto te cuesta, para ajustar cuánto le dejas."
+              kind="returns"
+            />
+          )}
         </div>
         <div className="order-4 lg:order-3">
           <TopMovers products={productMovers} clients={clientMovers} />

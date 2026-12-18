@@ -19,6 +19,7 @@ import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as HistorialRouteImport } from './routes/historial'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NuevaVentaRouteImport } from './routes/nueva-venta'
+import { Route as PlanesRouteImport } from './routes/planes'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
 import { Route as ProductosRouteImport } from './routes/productos'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -79,6 +80,11 @@ const NuevaVentaRoute = NuevaVentaRouteImport.update({
   path: '/nueva-venta',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlanesRoute = PlanesRouteImport.update({
+  id: '/planes',
+  path: '/planes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacidadRoute = PrivacidadRouteImport.update({
   id: '/privacidad',
   path: '/privacidad',
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/historial': typeof HistorialRoute
   '/login': typeof LoginRoute
   '/nueva-venta': typeof NuevaVentaRoute
+  '/planes': typeof PlanesRoute
   '/privacidad': typeof PrivacidadRoute
   '/productos': typeof ProductosRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/historial': typeof HistorialRoute
   '/login': typeof LoginRoute
   '/nueva-venta': typeof NuevaVentaRoute
+  '/planes': typeof PlanesRoute
   '/privacidad': typeof PrivacidadRoute
   '/productos': typeof ProductosRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   '/historial': typeof HistorialRoute
   '/login': typeof LoginRoute
   '/nueva-venta': typeof NuevaVentaRoute
+  '/planes': typeof PlanesRoute
   '/privacidad': typeof PrivacidadRoute
   '/productos': typeof ProductosRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -202,6 +211,7 @@ export interface FileRouteTypes {
     | '/historial'
     | '/login'
     | '/nueva-venta'
+    | '/planes'
     | '/privacidad'
     | '/productos'
     | '/reset-password'
@@ -223,6 +233,7 @@ export interface FileRouteTypes {
     | '/historial'
     | '/login'
     | '/nueva-venta'
+    | '/planes'
     | '/privacidad'
     | '/productos'
     | '/reset-password'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/historial'
     | '/login'
     | '/nueva-venta'
+    | '/planes'
     | '/privacidad'
     | '/productos'
     | '/reset-password'
@@ -266,6 +278,7 @@ export interface RootRouteChildren {
   HistorialRoute: typeof HistorialRoute
   LoginRoute: typeof LoginRoute
   NuevaVentaRoute: typeof NuevaVentaRoute
+  PlanesRoute: typeof PlanesRoute
   PrivacidadRoute: typeof PrivacidadRoute
   ProductosRoute: typeof ProductosRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -349,6 +362,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NuevaVentaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/planes': {
+      id: '/planes'
+      path: '/planes'
+      fullPath: '/planes'
+      preLoaderRoute: typeof PlanesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacidad': {
       id: '/privacidad'
       path: '/privacidad'
@@ -426,6 +446,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistorialRoute: HistorialRoute,
   LoginRoute: LoginRoute,
   NuevaVentaRoute: NuevaVentaRoute,
+  PlanesRoute: PlanesRoute,
   PrivacidadRoute: PrivacidadRoute,
   ProductosRoute: ProductosRoute,
   ResetPasswordRoute: ResetPasswordRoute,

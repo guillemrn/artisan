@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePlan } from "@/lib/use-plan";
+import { canAddMore, FREE_LIMITS, historyCutoff } from "@/lib/plans";
 import {
   SEED_SALES,
   CLIENTS,
@@ -77,6 +79,10 @@ type Ctx = {
   setInventoryEnabled: (enabled: boolean) => Promise<void>;
   isLoading: boolean;
   loadError: string | null;
+  /** Ventas que no se muestran en Gratis por tener más de 30 días (las por cobrar siempre se ven). */
+  hiddenSalesCount: number;
+  /** Si en el plan actual puede agregar otro producto / otra tienda. */
+  canAdd: { product: boolean; store: boolean };
 };
 
 const ArtisanContext = createContext<Ctx | null>(null);
@@ -118,6 +124,27 @@ async function requireActiveSession() {
   return session;
 }
 
+/** Error al pasar un límite de Gratis. Avisa a la app para abrir la hoja de Pro. */
+export class PlanLimitError extends Error {
+  kind: "products" | "stores";
+  constructor(kind: "products" | "stores", message: string) {
+    super(message);
+    this.kind = kind;
+  }
+}
+
+function planLimit(kind: "products" | "stores") {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("grofit:plan-limit", { detail: kind }));
+  }
+  return new PlanLimitError(
+    kind,
+    kind === "products"
+      ? `En Gratis puedes tener hasta ${FREE_LIMITS.products} productos.`
+      : `En Gratis puedes tener hasta ${FREE_LIMITS.stores} tiendas.`,
+  );
+}
+
 export function ArtisanProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { isDemo, user } = useAuth();
@@ -138,10 +165,7 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
   const sales = data?.sales ?? (isDemo ? SEED_SALES : EMPTY_SALES);
   const allClients = data?.clients ?? (isDemo ? CLIENTS : EMPTY_CLIENTS);
   // "Público general" existe en la base pero no se lista como cliente.
-  const clients = useMemo(
-    () => allClients.filter((c) => !isWalkInClient(c.id)),
-    [allClients],
-  );
+  const clients = useMemo(() => allClients.filter((c) => !isWalkInClient(c.id)), [allClients]);
   const hasWalkInRow = allClients.some((c) => isWalkInClient(c.id));
   const allProducts = data?.products ?? (isDemo ? PRODUCTS : EMPTY_PRODUCTS);
   // Los productos de "solo esta venta" existen (la venta los necesita) pero no salen en el catálogo.
@@ -156,6 +180,21 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
   const inventoryEnabled =
     inventoryOverride ??
     (typeof metaInventory === "boolean" ? metaInventory : products.some(tracksStock));
+
+  // Plan: en Gratis se esconden (no se borran) las ventas de más de 30 días, salvo las por cobrar.
+  const plan = usePlan();
+  const cutoff = historyCutoff(plan);
+  const cutoffIso = cutoff?.toISOString() ?? null;
+  const visibleSales = useMemo(
+    () =>
+      cutoffIso ? sales.filter((s) => s.createdAt >= cutoffIso || s.status === "Pendiente") : sales,
+    [sales, cutoffIso],
+  );
+  const storeCount = clients.filter((c) => c.channel === "PDV").length;
+  const canAdd = {
+    product: canAddMore(plan.limits.products, products.length),
+    store: canAddMore(plan.limits.stores, storeCount),
+  };
 
   const [lastSaleId, setLastSaleId] = useState<string | null>(null);
   const [draft, setDraftState] = useState<DraftSale>(emptyDraft());
@@ -198,7 +237,9 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(
     () => ({
-      sales,
+      sales: visibleSales,
+      hiddenSalesCount: sales.length - visibleSales.length,
+      canAdd,
       isLoading,
       loadError,
       lastSaleId,
@@ -375,6 +416,7 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
       resetDraft: () => setDraftState(emptyDraft()),
       clients,
       addClient: async (c) => {
+        if (c.channel === "PDV" && !canAdd.store) throw planLimit("stores");
         if (isDemo) {
           persist({ sales, clients: [c, ...clients], products: allProducts });
           return;
@@ -423,6 +465,7 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
       products,
       allProducts,
       addProduct: async (p, costing) => {
+        if (!p.archived && !canAdd.product) throw planLimit("products");
         // El producto sigue el ajuste general de inventario.
         const track = p.trackStock ?? inventoryEnabled;
         const base: Product = {
@@ -481,7 +524,9 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
               "Falta aplicar la migración de productos rápidos en Supabase (202611200003_quick_products.sql).",
             );
           }
-          throw new Error(`El producto se creó, pero no se pudo terminar de guardar: ${extraError.message}`);
+          throw new Error(
+            `El producto se creó, pero no se pudo terminar de guardar: ${extraError.message}`,
+          );
         }
         savedProduct.archived = product.archived;
         savedProduct.needsCost = product.needsCost;
@@ -497,7 +542,11 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
           if (!target) return;
           const archivedProduct = { ...target, archived: true };
           if (isDemo) {
-            persist({ sales, clients, products: allProducts.map((prod) => (prod.id === id ? archivedProduct : prod)) });
+            persist({
+              sales,
+              clients,
+              products: allProducts.map((prod) => (prod.id === id ? archivedProduct : prod)),
+            });
             return;
           }
           const session = await requireActiveSession();
@@ -510,7 +559,11 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
             console.error("Error archiving product:", error);
             throw new Error(`Error al eliminar el producto: ${error.message}`);
           }
-          persist({ sales, clients, products: allProducts.map((prod) => (prod.id === id ? archivedProduct : prod)) });
+          persist({
+            sales,
+            clients,
+            products: allProducts.map((prod) => (prod.id === id ? archivedProduct : prod)),
+          });
           return;
         }
 
@@ -632,6 +685,9 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
     }),
     [
       sales,
+      visibleSales,
+      canAdd.product,
+      canAdd.store,
       clients,
       products,
       allProducts,
