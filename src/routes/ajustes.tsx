@@ -97,23 +97,23 @@ function Ajustes() {
     },
     {
       id: "vendes",
-      title: "Cómo vendes",
+      title: "Inventario, meta y costos",
       summary: `${inventoryEnabled ? "Con inventario" : "Sin inventario"} · ${
         goal ? `Meta ${formatMXN(goal)} al mes` : "Sin meta del mes"
       }`,
     },
     {
       id: "avisos",
-      title: "Avisos de clientes",
+      title: "Avisos sobre tus clientes",
       summary:
         alerts.prefs.off.debt && alerts.prefs.off.late
           ? "Apagados"
           : alerts.prefs.off.debt || alerts.prefs.off.late
-            ? `Solo cuando ${alerts.prefs.off.debt ? "tardan en comprarte" : "te deben"}`
-            : "Te debe y tarda en comprarte: encendidos",
+            ? `Solo ${alerts.prefs.off.debt ? "quién no ha vuelto" : "quién te debe"}`
+            : "Quién te debe y quién no ha vuelto: encendidos",
     },
     { id: "datos", title: "Tus datos", summary: "Descargar en Excel · Historial" },
-    { id: "cuenta", title: "Cuenta", summary: [fullName, email].filter(Boolean).join(" · ") },
+    { id: "cuenta", title: "Tu cuenta", summary: [fullName, email].filter(Boolean).join(" · ") },
     { id: "ayuda", title: "Ayuda", summary: "Escríbenos o reporta un problema" },
   ];
 
@@ -564,7 +564,7 @@ function SellingSection({ goal }: { goal: number }) {
 
   return (
     <div>
-      <PanelHeader title="Cómo vendes" />
+      <PanelHeader title="Inventario, meta y costos" />
       <Row
         title="Llevar inventario"
         description={
@@ -642,7 +642,10 @@ function AlertsSection() {
   const muted = clients.filter((c) => prefs.muted.includes(c.id));
   return (
     <div>
-      <PanelHeader title="Avisos de clientes" subtitle="Lo que sale en “Para hoy”, en Clientes." />
+      <PanelHeader
+        title="Avisos sobre tus clientes"
+        subtitle="Lo que sale en “Para hoy”, en Clientes."
+      />
       <Row title="Cuando alguien te debe" description="Notas por cobrar y consignaciones abiertas.">
         <Switch
           checked={!prefs.off.debt}
@@ -806,7 +809,7 @@ function AccountSection({ fullName, email }: { fullName: string; email: string }
 
   return (
     <div>
-      <PanelHeader title="Cuenta" />
+      <PanelHeader title="Tu cuenta" />
       <div className="flex flex-wrap items-center gap-4 border-b border-border-soft py-4">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-text-primary text-[14px] font-extrabold text-primary-foreground">
           {initials}
