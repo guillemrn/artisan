@@ -5,6 +5,7 @@ import { usePlanGate } from "@/components/plans/PlanGate";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
 import {
+  CalculatorIcon,
   CaretRightIcon,
   MagnifyingGlassIcon,
   PlusIcon,
@@ -15,6 +16,8 @@ import { useArtisan } from "@/lib/artisan-store";
 import { formatMXN, tracksStock, type Product } from "@/lib/artisan-data";
 import { DataLoadError, DataLoadSkeleton } from "@/components/artisan/DataLoadState";
 import { ProductCreationFlow } from "@/components/products/ProductCreationFlow";
+import { CostCalculator } from "@/components/products/CostCalculator";
+import type { ProductCosting } from "@/lib/product-costing";
 import { Modal } from "@/components/ui/modal";
 import { buttonClass } from "@/components/ui/button-styles";
 
@@ -376,7 +379,10 @@ function ProductSheet({
   stats?: Stats;
   onClose: () => void;
 }) {
-  const { updateProduct, deleteProduct, inventoryEnabled } = useArtisan();
+  const { updateProduct, deleteProduct, inventoryEnabled, canAdd } = useArtisan();
+  const gate = usePlanGate();
+  const [costing, setCosting] = useState<ProductCosting | undefined>(product.costing);
+  const [calcOpen, setCalcOpen] = useState(false);
   const [name, setName] = useState(product.name);
   const [publicPrice, setPublicPrice] = useState(String(product.publicPrice));
   const [distributorPrice, setDistributorPrice] = useState(
@@ -388,12 +394,6 @@ function ProductSheet({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const showStock = inventoryEnabled && tracksStock(product);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -418,6 +418,7 @@ function ProductSheet({
         distributorPrice: dist ?? pub,
         cost: c ?? 0,
         needsCost: c === null,
+        costing,
         stock: showStock ? Math.floor(st) : product.stock,
       });
       onClose();
@@ -521,7 +522,30 @@ function ProductSheet({
             )}
           </div>
           <div>
-            {money("sheet-cost", "Costo c/u", cost, setCost, "¿Cuánto te cuesta?")}
+            {money(
+              "sheet-cost",
+              "Costo c/u",
+              cost,
+              (v) => {
+                setCost(v);
+                // Si escribe el costo a mano, deja de usar la receta.
+                if (costing && parseMoney(v) !== costing.productCost) setCosting(undefined);
+              },
+              "¿Cuánto te cuesta?",
+            )}
+            <button
+              type="button"
+              onClick={() => (costing || canAdd.recipe ? setCalcOpen(true) : gate.open("recipe"))}
+              className="mt-2 inline-flex min-h-11 items-center gap-2 text-[14px] font-bold text-accent-text hover:underline"
+            >
+              <CalculatorIcon className="h-4 w-4" weight="bold" />
+              {costing ? "Ver cómo se calculó" : "Calcúlalo conmigo"}
+              {!costing && !canAdd.recipe && (
+                <span className="rounded-sm bg-text-primary px-1.5 py-0.5 text-[10px] font-extrabold tracking-[0.04em] text-surface">
+                  PRO
+                </span>
+              )}
+            </button>
             {product.needsCost && (
               <p className="mt-1.5 text-[12px] text-warning">
                 Sin costo, sus ventas no cuentan para “cuánto te dejó”.
@@ -548,6 +572,20 @@ function ProductSheet({
           </p>
         )}
       </form>
+      {calcOpen && (
+        <CostCalculator
+          productName={name || product.name}
+          initial={costing}
+          publicPrice={parseMoney(publicPrice) || null}
+          pdvPrice={parseMoney(distributorPrice) || parseMoney(publicPrice) || null}
+          onClose={() => setCalcOpen(false)}
+          onUse={(c) => {
+            setCosting(c);
+            setCost(String(c.productCost));
+            setCalcOpen(false);
+          }}
+        />
+      )}
     </Modal>
   );
 }

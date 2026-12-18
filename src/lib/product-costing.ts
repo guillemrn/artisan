@@ -12,6 +12,12 @@ export type ProductCostingItem = {
   purchaseUnit?: CostingUnit;
   usageQuantity?: number;
   usageUnit?: CostingUnit;
+  /** Qué representa en la calculadora (lo usa recipe.ts; el servidor lo ignora). */
+  kind?: "ingredient" | "packaging" | "overhead" | "labor";
+  /** Empaque: cuántas piezas lleva cada paquete. */
+  perPackage?: number;
+  /** Tu tiempo: horas por tanda (el costo sale de horas × tu hora). */
+  laborHours?: number;
 };
 
 export type ProductCosting = {

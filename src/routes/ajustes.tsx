@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { HourlyRateForm } from "@/components/products/HourlyRate";
+import { useHourlyRate } from "@/lib/use-hourly-rate";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { CaretLeftIcon, CaretRightIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { clsx } from "clsx";
@@ -67,6 +69,7 @@ function Ajustes() {
   const fullName = meta.full_name || user?.email || USER_NAME;
   const email = user?.email ?? (isDemo ? "demo@getgrofit.com" : "");
   const goal = parseGoal(meta.monthly_goal);
+  const hourly = useHourlyRate();
   const stores = clients.filter((c) => c.channel === "PDV" && !isWalkInClient(c.id)).length;
 
   const sections: { id: SectionId; title: string; summary: ReactNode; warn?: boolean }[] = [
@@ -98,9 +101,13 @@ function Ajustes() {
     {
       id: "vendes",
       title: "Inventario, meta y costos",
-      summary: `${inventoryEnabled ? "Con inventario" : "Sin inventario"} · ${
-        goal ? `Meta ${formatMXN(goal)} al mes` : "Sin meta del mes"
-      }`,
+      summary: [
+        inventoryEnabled ? "Con inventario" : "Sin inventario",
+        goal ? `Meta ${formatMXN(goal)}` : "Sin meta del mes",
+        hourly.rate ? `Tu hora ${formatMXN(hourly.rate)}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
     },
     {
       id: "avisos",
@@ -632,6 +639,47 @@ function SellingSection({ goal }: { goal: number }) {
           </div>
         )}
       </Row>
+      <HourlyRateRow />
+    </div>
+  );
+}
+
+function HourlyRateRow() {
+  const { rate } = useHourlyRate();
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <Row
+        title="Tu hora de trabajo"
+        description="Se suma al costo de los productos donde actives «Incluir mi tiempo». Si la cambias, su costo se actualiza solo."
+      >
+        {!open && (
+          <div className="flex items-center gap-3">
+            <span className="text-[18px] font-black tabular-nums">
+              {rate ? (
+                <>
+                  {formatMXN(rate)}{" "}
+                  <span className="text-[14px] font-semibold text-text-secondary">la hora</span>
+                </>
+              ) : (
+                "Sin calcular"
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="h-9 text-[14px] font-bold text-accent-text hover:underline"
+            >
+              {rate ? "Cambiar" : "Calcularla"}
+            </button>
+          </div>
+        )}
+      </Row>
+      {open && (
+        <div className="-mt-1 mb-4 rounded-lg bg-surface-2 p-4 md:p-5">
+          <HourlyRateForm compact onDone={() => setOpen(false)} onCancel={() => setOpen(false)} />
+        </div>
+      )}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui/button-styles";
 import { FREE_LIMITS, PRICES } from "@/lib/plans";
 import { useFounderSpots, usePlan } from "@/lib/use-plan";
 
-export type GateKind = "products" | "stores" | "export" | "history" | "returns";
+export type GateKind = "products" | "stores" | "export" | "history" | "returns" | "recipe";
 
 const COPY: Record<GateKind, { title: string; body: string; perks: string[] }> = {
   products: {
@@ -28,6 +28,14 @@ const COPY: Record<GateKind, { title: string; body: string; perks: string[] }> =
     title: "Tu historial completo es de Pro",
     body: `En Gratis ves tus últimos ${FREE_LIMITS.historyDays} días. Tus ventas de antes siguen guardadas.`,
     perks: ["Todo tu historial, desde tu primera venta", "Compara meses y años"],
+  },
+  recipe: {
+    title: "La calculadora en todos tus productos es de Pro",
+    body: `En Gratis la usas en ${FREE_LIMITS.calculatorProducts} productos. Puedes seguir escribiendo el costo de los demás a mano.`,
+    perks: [
+      "Calculadora de costo real en todos tus productos",
+      "Tu tiempo y tu empaque, bien contados",
+    ],
   },
   returns: {
     title: "Qué tienda te regresa más es de Pro",

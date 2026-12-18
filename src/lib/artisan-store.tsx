@@ -25,6 +25,7 @@ import {
 import { buildRegisterSalePayload } from "./artisan-sale-registration";
 import { applyCostToSales } from "./artisan-sale-calculations";
 import type { ProductCosting } from "./product-costing";
+import { usesLabor, withHourlyRate } from "./recipe";
 import { computeSettlement, type UnsoldAction } from "./sale-settlement";
 
 import { useAuth } from "@/core/auth/auth-context";
@@ -81,8 +82,10 @@ type Ctx = {
   loadError: string | null;
   /** Ventas que no se muestran en Gratis por tener más de 30 días (las por cobrar siempre se ven). */
   hiddenSalesCount: number;
-  /** Si en el plan actual puede agregar otro producto / otra tienda. */
-  canAdd: { product: boolean; store: boolean };
+  /** Si en el plan actual puede agregar otro producto / otra tienda / otra receta. */
+  canAdd: { product: boolean; store: boolean; recipe: boolean };
+  /** Recalcula el costo de los productos que cuentan tu tiempo. Regresa cuántos cambiaron. */
+  applyHourlyRate: (rate: number) => Promise<number>;
 };
 
 const ArtisanContext = createContext<Ctx | null>(null);
@@ -194,6 +197,7 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
   const canAdd = {
     product: canAddMore(plan.limits.products, products.length),
     store: canAddMore(plan.limits.stores, storeCount),
+    recipe: canAddMore(plan.limits.calculatorProducts, products.filter((p) => p.costing).length),
   };
 
   const [lastSaleId, setLastSaleId] = useState<string | null>(null);
@@ -623,6 +627,34 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
           throw new Error(`Error al actualizar el producto: ${error.message}`);
         }
 
+        // La receta vive en su propia tabla: se guarda o se quita si cambió.
+        if (p.costing !== previous?.costing) {
+          const { error: costingError } = p.costing
+            ? await supabase.from("product_costings").upsert(
+                {
+                  user_id: session.user.id,
+                  product_id: p.id,
+                  yield_quantity: p.costing.yieldQuantity,
+                  units_per_product: p.costing.unitsPerProduct,
+                  items: p.costing.items,
+                  batch_cost: p.costing.batchCost,
+                  unit_cost: p.costing.unitCost,
+                  product_cost: p.costing.productCost,
+                  updated_at: new Date().toISOString(),
+                },
+                { onConflict: "user_id,product_id" },
+              )
+            : await supabase
+                .from("product_costings")
+                .delete()
+                .eq("user_id", session.user.id)
+                .eq("product_id", p.id);
+          if (costingError) {
+            console.error("Error saving product costing:", costingError);
+            throw new Error(`El producto se guardó, pero no su receta: ${costingError.message}`);
+          }
+        }
+
         // Las ventas que ya tenían este producto con costo 0 se actualizan para que
         // el inicio muestre la ganancia real.
         for (const sale of recalculated) {
@@ -640,6 +672,48 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
         }
 
         persist({ sales: nextSales, clients, products: nextProducts });
+      },
+      applyHourlyRate: async (rate) => {
+        const changed = allProducts
+          .filter((prod) => usesLabor(prod.costing))
+          .map((prod) => {
+            const costing = withHourlyRate(prod.costing!, rate);
+            return { ...prod, costing, cost: costing.productCost, needsCost: false };
+          })
+          .filter((prod) => prod.cost !== allProducts.find((o) => o.id === prod.id)?.cost);
+        if (!changed.length) return 0;
+        const nextProducts = allProducts.map(
+          (prod) => changed.find((c) => c.id === prod.id) ?? prod,
+        );
+        if (!isDemo) {
+          const session = await requireActiveSession();
+          for (const prod of changed) {
+            const c = prod.costing;
+            const [{ error: e1 }, { error: e2 }] = await Promise.all([
+              supabase
+                .from("products")
+                .update({ cost: prod.cost, needs_cost: false })
+                .eq("id", prod.id)
+                .eq("user_id", session.user.id),
+              supabase
+                .from("product_costings")
+                .update({
+                  items: c.items,
+                  batch_cost: c.batchCost,
+                  unit_cost: c.unitCost,
+                  product_cost: c.productCost,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("product_id", prod.id)
+                .eq("user_id", session.user.id),
+            ]);
+            const err = e1 ?? e2;
+            if (err)
+              throw new Error(`No se pudo actualizar el costo de ${prod.name}: ${err.message}`);
+          }
+        }
+        persist({ sales, clients, products: nextProducts });
+        return changed.length;
       },
       inventoryEnabled,
       setInventoryEnabled: async (enabled) => {
@@ -688,6 +762,7 @@ export function ArtisanProvider({ children }: { children: ReactNode }) {
       visibleSales,
       canAdd.product,
       canAdd.store,
+      canAdd.recipe,
       clients,
       products,
       allProducts,
